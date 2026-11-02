@@ -1,0 +1,6 @@
+schema: spec-driven
+context: |
+  Java17、Maven、Spring Boot3.5.7、AgentScope2.0.3；Vue3/TypeScript工作台。
+  配置只来自config/project.json和config/user.project.json深合并。
+  SQLite持久化、Milvus1024维、真实Qwen及官方CLS MCP；所有业务资源owner scoped。
+  中文artifacts，变更完成后同步主规格并归档，WIKI通过include引用唯一OpenSpec源。
