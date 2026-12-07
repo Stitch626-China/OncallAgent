@@ -30,7 +30,7 @@
 |P24|统一反馈|`feedback/FeedbackService.java`、`apps/frontend/src/components/UserFeedbackControl.vue`|
 |P25|十套Java电商夹具|`fixtures/FixtureCli.java`、`src/main/resources/fixtures/incidents.json`|
 |P26|可观测性与运维|`api/RequestFilter.java`、`api/ApiController.java`、`scripts/start-local.sh`|
-|P27|功能设计文档|`scripts/sync-wiki.mjs`、`docs/.vitepress/config.mts`、`.codex/skills/publish-openspec-wiki/SKILL.md`|
+|P27|功能设计文档|`scripts/sync-wiki.mjs`、`docs/.vitepress/config.mts`|
 
 代码路径以src/main/java/io/agentjava为基准，除显式标出的仓库路径。全部服务端业务逻辑为Java；Node用于Vue工作台、文档及官方CLS MCP宿主。
 

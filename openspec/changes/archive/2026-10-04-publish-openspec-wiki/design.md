@@ -26,4 +26,4 @@ P27：功能设计文档与导航。功能由本仓库的领域服务、共享�
 
 VitePress提供功能设计记录、可导航目录和侧栏；正文通过相对符号链接与include引用设计文件，文档审计检查引用目标和规格正文一致性。
 
-实现：`scripts/sync-wiki.mjs`、`docs/.vitepress/config.mts`、`.codex/skills/publish-openspec-wiki/SKILL.md`。检查：文档正文引用与构建。HTTP/SSE使用共享契约，数据库资源按kind/id逐行存储，领域steps/evidence/reports/checkpoints具有单独可查询记录。
+实现：`scripts/sync-wiki.mjs`、`docs/.vitepress/config.mts`。检查：文档正文引用与构建。HTTP/SSE使用共享契约，数据库资源按kind/id逐行存储，领域steps/evidence/reports/checkpoints具有单独可查询记录。
