@@ -2,6 +2,10 @@
 
 OncallAgent（Agent Java / SignalOps）是中文 AIOps 智能运维工作台。Spring Boot 提供 HTTP API 和 SSE，AgentScope 驱动聊天工具调用与诊断推理，Vue 3 提供操作界面。SQLite 保存会话、文档、证据和后台任务，Milvus 保存知识向量，官方 CLS MCP Server 提供腾讯云日志查询工具。
 
+## 相关项目与设计参考
+
+本项目与若干开源 AIOps / RAG / Agent 项目在问题域、架构或技术栈上相近，仅用于对比和上下文说明，不是依赖。详见 [同类项目与设计参考](docs/related-projects.md)。
+
 ## 功能
 
 | 模块 | 能力 |
