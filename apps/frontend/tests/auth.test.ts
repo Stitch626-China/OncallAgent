@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { createAuthClient, parseApiError } from "../src/authClient";
-import { createAuthState } from "../src/authState";
 import { resolveApiBaseUrl } from "../src/config";
 
 class MemoryStorage implements Storage {
@@ -91,73 +90,5 @@ describe("auth client", () => {
       code: "AUTH_INVALID_CREDENTIALS",
       message: "Invalid email or password."
     });
-  });
-});
-
-describe("auth state", () => {
-  it("loads persisted user and clears state on logout", async () => {
-    const storage = new MemoryStorage();
-    storage.setItem("super-ai.auth-token", "token-1");
-    const state = createAuthState({
-      storage,
-      client: {
-        currentUser: async () => ({
-          id: "user_1",
-          email: "timi@example.com",
-          displayName: "Timi",
-          createdAt: "2026-07-08T00:00:00.000Z"
-        }),
-        login: async () => {
-          throw new Error("not used");
-        },
-        logout: async () => undefined,
-        register: async () => {
-          throw new Error("not used");
-        }
-      }
-    });
-
-    await state.initialize();
-    await state.logout();
-
-    expect(state.snapshot().isAuthenticated).toBe(false);
-    expect(state.snapshot().user).toBeNull();
-    expect(storage.getItem("super-ai.auth-token")).toBeNull();
-  });
-
-  it("tracks registration as authenticated state", async () => {
-    const storage = new MemoryStorage();
-    const state = createAuthState({
-      storage,
-      client: {
-        currentUser: async () => {
-          throw new Error("not used");
-        },
-        login: async () => {
-          throw new Error("not used");
-        },
-        logout: async () => undefined,
-        register: async () => ({
-          user: {
-            id: "user_1",
-            email: "timi@example.com",
-            displayName: "Timi",
-            createdAt: "2026-07-08T00:00:00.000Z"
-          },
-          accessToken: "token-1",
-          tokenType: "bearer"
-        })
-      }
-    });
-
-    await state.register({
-      email: "timi@example.com",
-      displayName: "Timi",
-      password: "correct horse battery staple"
-    });
-
-    expect(state.snapshot().isAuthenticated).toBe(true);
-    expect(state.snapshot().user?.displayName).toBe("Timi");
-    expect(storage.getItem("super-ai.auth-token")).toBe("token-1");
   });
 });

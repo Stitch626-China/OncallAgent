@@ -35,7 +35,6 @@ export const useAiopsStore = defineStore("aiops", () => {
   const isLoading = ref(false);
   const isRunning = ref(false);
   const errorMessage = ref<string | null>(null);
-  const savedCaseDocumentId = ref<string | null>(null);
 
   function reportError(error: unknown): void {
     const message = toUserFacingError(error);
@@ -94,7 +93,6 @@ export const useAiopsStore = defineStore("aiops", () => {
     isLoading.value = false;
     isRunning.value = false;
     errorMessage.value = null;
-    savedCaseDocumentId.value = null;
   }
 
   async function runDiagnostic(
@@ -165,7 +163,6 @@ export const useAiopsStore = defineStore("aiops", () => {
     isLoading,
     isRunning,
     liveEvents,
-    savedCaseDocumentId,
     initialize: async (): Promise<void> => {
       isLoading.value = true;
       errorMessage.value = null;
@@ -205,16 +202,6 @@ export const useAiopsStore = defineStore("aiops", () => {
         await client.cancelBackgroundJob(jobId);
         isRunning.value = false;
         await Promise.all([reloadHistory(), loadEvidenceChain(activeTask.value!.id)]);
-      } catch (error) {
-        reportError(error);
-        throw error;
-      }
-    },
-    saveActiveCase: async (): Promise<void> => {
-      if (activeDiagnosticId.value === null) return;
-      try {
-        const saved = await client.saveDiagnosticCase(activeDiagnosticId.value);
-        savedCaseDocumentId.value = saved.document.id;
       } catch (error) {
         reportError(error);
         throw error;

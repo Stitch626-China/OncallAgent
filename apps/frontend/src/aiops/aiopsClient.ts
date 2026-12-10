@@ -6,7 +6,6 @@ import type {
   AiopsDiagnosticHistoryResponse,
   AiopsDiagnosticSummary,
   CreateAiopsDiagnosticRequest,
-  SaveAiopsDiagnosticCaseResponse,
   SseEvent
 } from "@agent-java/api-contracts";
 
@@ -22,7 +21,6 @@ export interface AiopsClient {
   listActiveAlerts(): Promise<ActiveAlertListResponse>;
   listDiagnosticCases(): Promise<AiopsDiagnosticCaseListResponse>;
   listDiagnostics(): Promise<AiopsDiagnosticHistoryResponse>;
-  saveDiagnosticCase(diagnosticId: string): Promise<SaveAiopsDiagnosticCaseResponse>;
   streamDiagnostic(diagnosticId: string): AsyncIterable<SseEvent>;
 }
 
@@ -54,10 +52,6 @@ export function createAiopsClient(options: CreateAiopsClientOptions = {}): Aiops
     listActiveAlerts: () => api.request<ActiveAlertListResponse>("/aiops/alerts/active"),
     listDiagnosticCases: () => api.request<AiopsDiagnosticCaseListResponse>("/aiops/diagnostic-cases"),
     listDiagnostics: () => api.request<AiopsDiagnosticHistoryResponse>("/aiops/diagnostics"),
-    saveDiagnosticCase: (diagnosticId) =>
-      api.request<SaveAiopsDiagnosticCaseResponse>(`/aiops/diagnostics/${diagnosticId}:save-to-knowledge`, {
-        method: "POST"
-      }),
     streamDiagnostic: (diagnosticId) => sse.stream(`/aiops/diagnostics/${diagnosticId}:stream`, { method: "POST" })
   };
 }

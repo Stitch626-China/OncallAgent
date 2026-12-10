@@ -836,30 +836,6 @@ class BackendTest {
   }
 
   @Test
-  void legacySaveCreatesDocumentWithoutStructuredCaseAndRejectsDuplicate() {
-    String id = "manual_diagnostic";
-    store.put("diagnostic", alice, "", obj("id", id, "status", "succeeded"));
-    store.put(
-        "report",
-        alice,
-        id,
-        obj(
-            "id",
-            "manual_report",
-            "title",
-            "已完成报告",
-            "content",
-            "真实诊断正文",
-            "evidenceIds",
-            List.of()));
-    var saved = diag.saveLegacy(alice, id);
-    assertTrue(Boolean.TRUE.equals(saved.get("scheduled")));
-    assertTrue(diag.cases(alice).isEmpty());
-    assertThrows(ApiException.class, () -> diag.saveLegacy(alice, id));
-    assertThrows(ApiException.class, () -> diag.saveLegacy(bob, id));
-  }
-
-  @Test
   void reportFailureFallsBackToActualEvidenceWithUnknownRootCause() throws Exception {
     var remote =
         obj(

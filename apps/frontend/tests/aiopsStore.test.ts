@@ -194,13 +194,6 @@ function fakeClient(options: { readonly streamed?: readonly SseEvent[] } = {}): 
     listActiveAlerts: async () => ({ items: [] }),
     listDiagnosticCases: async () => ({ items: [] }),
     listDiagnostics: async () => ({ items: [task()] }),
-    saveDiagnosticCase: async () => ({
-      document: {
-        id: "doc_case_1", knowledgeBaseId: "kb_1", ownerUserId: "user_1", filename: "case.md", sizeBytes: 1, mimeType: "text/markdown", contentHash: "sha256:case", status: "ready", indexStatus: "pending", uploadedAt: "2026-07-10T00:00:00Z", updatedAt: "2026-07-10T00:00:00Z"
-      },
-      task: { id: "index_case_1", ownerUserId: "user_1", knowledgeBaseId: "kb_1", documentId: "doc_case_1", status: "pending", failureReason: null, retryOfTaskId: null, createdAt: "2026-07-10T00:00:00Z", updatedAt: "2026-07-10T00:00:00Z", startedAt: null, completedAt: null },
-      scheduled: true as const
-    }),
     streamDiagnostic: async function* (): AsyncIterable<SseEvent> {
       for (const event of options.streamed ?? events) yield event;
     }

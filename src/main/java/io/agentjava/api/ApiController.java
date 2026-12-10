@@ -466,14 +466,6 @@ public class ApiController {
               return;
             }
             if (p.length == 3 && method.equals("POST")) {
-              if (task.endsWith(":save-to-knowledge")) {
-                Protocol.success(
-                    req,
-                    res,
-                    201,
-                    diagnosis.saveLegacy(owner, task.replace(":save-to-knowledge", "")));
-                return;
-              }
               if (task.endsWith(":stream")) {
                 task = task.replace(":stream", "");
                 diagnosis.get(owner, task);

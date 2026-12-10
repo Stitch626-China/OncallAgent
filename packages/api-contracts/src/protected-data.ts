@@ -136,9 +136,3 @@ export interface AiopsDiagnosticEvidenceChain {
   readonly reportEvidenceLinks: readonly AiopsReportEvidenceLink[];
   readonly checkpoints: readonly AiopsGraphCheckpoint[];
 }
-
-export interface SaveAiopsDiagnosticCaseResponse {
-  readonly document: import("./documents").KnowledgeDocument;
-  readonly task: import("./indexing").DocumentIndexTask;
-  readonly scheduled: true;
-}

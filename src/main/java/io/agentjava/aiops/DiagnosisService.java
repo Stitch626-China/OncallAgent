@@ -861,38 +861,6 @@ public class DiagnosisService {
     return store.put("case", owner, task, c);
   }
 
-  public Map<String, Object> saveLegacy(String owner, String task) {
-    var diagnosis = store.get("diagnostic", owner, task);
-    var reports = store.list("report", owner, task);
-    if (!s(diagnosis, "status").equals("succeeded") || reports.isEmpty())
-      throw new ApiException("BUSINESS_CONFLICT");
-    var report = reports.get(reports.size() - 1);
-    String kb = "kb_" + owner;
-    var document =
-        map(
-            knowledge
-                .upload(
-                    owner,
-                    kb,
-                    "diagnosis-" + task + ".md",
-                    "text/markdown",
-                    ("# 手动保存诊断报告\n\n" + s(report, "content")).getBytes(StandardCharsets.UTF_8),
-                    obj("strategy", "markdown-heading"),
-                    false,
-                    obj(
-                        "knowledgeType",
-                        "diagnostic-report",
-                        "diagnosticTaskId",
-                        task,
-                        "reportId",
-                        report.get("id"),
-                        "evidenceIds",
-                        report.get("evidenceIds")))
-                .get("document"));
-    var index = knowledge.createIndex(owner, kb, s(document, "id"), null);
-    return obj("document", document, "task", index, "scheduled", true);
-  }
-
   public List<Map<String, Object>> cases(String owner) {
     return store.list("case", owner, null);
   }
