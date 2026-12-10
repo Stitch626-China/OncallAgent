@@ -546,7 +546,7 @@ public class DiagnosisService {
                 "source",
                 tool,
                 "summary",
-                io.agentjava.knowledge.DocumentSplitter.excerpt(output, 500),
+                EvidenceSummarizer.summarize(tool, output),
                 "payload",
                 obj("result", decode(output)),
                 "createdAt",
@@ -557,7 +557,7 @@ public class DiagnosisService {
                 "status",
                 "completed",
                 "resultSummary",
-                io.agentjava.knowledge.DocumentSplitter.excerpt(output, 2000)));
+                EvidenceSummarizer.summarize(tool, output)));
         step.put("status", "succeeded");
         emit.emit(
             Protocol.event(

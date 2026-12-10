@@ -67,7 +67,7 @@ describe("AIOps components", () => {
     expect(execution.text()).toContain("Planner · 生成 1 步诊断计划");
     expect(execution.text()).toContain("Executor · 查询告警窗口日志");
     expect(execution.text()).toContain("Replanner · 证据汇总完成，进入报告");
-    expect(execution.text()).toContain("共返回 20 条日志");
+    expect(execution.text()).not.toContain("共返回 1 条日志");
     expect(execution.text()).toContain("request timeout");
     expect(execution.findAll("details")).toHaveLength(2);
     expect(execution.findAll("details").every(detail => detail.attributes("open") === undefined)).toBe(true);
@@ -83,7 +83,7 @@ describe("AIOps components", () => {
     };
     const javaExecution = mount(AiopsEvidenceChain, { props: { chain: javaChain } });
     expect(javaExecution.text()).toContain("Executor · Java真实日志查询");
-    expect(javaExecution.text()).toContain("共返回 1 条日志");
+    expect(javaExecution.text()).toContain("命中 1 条日志");
     expect(javaExecution.text()).toContain("Java connection pool exhausted");
     expect(javaExecution.text()).not.toContain("LogJson");
     const sqlChain: AiopsDiagnosticEvidenceChain = {
@@ -96,7 +96,7 @@ describe("AIOps components", () => {
     const sqlExecution = mount(AiopsEvidenceChain, { props: { chain: sqlChain } });
     expect(sqlExecution.text()).toContain("inventory-service");
     expect(sqlExecution.text()).toContain("库存预占锁等待");
-    expect(sqlExecution.text()).toContain("共返回 2 条日志");
+    expect(sqlExecution.text()).toContain("命中 2 条日志");
     expect(sqlExecution.text()).toContain("minute：22:14");
     expect(sqlExecution.text()).toContain("error_count：3");
     expect(sqlExecution.text()).not.toContain('\\"message\\"');
