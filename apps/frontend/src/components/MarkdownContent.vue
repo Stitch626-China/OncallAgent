@@ -36,6 +36,7 @@ const renderedContent = computed(() =>
 .markdown-content--compact :deep(blockquote) { border-left: 2px solid var(--accent-border); color: var(--text-secondary); margin: 1rem 0; padding-left: 1rem; }
 .markdown-content--report { color: var(--text-primary); font-size: var(--text-body); line-height: 1.85; min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
 .markdown-content--report :deep(h1) { border-bottom: 1px solid var(--line-strong); font-family: var(--font-serif); font-size: 1.5rem; font-weight: 600; letter-spacing: -0.01em; line-height: 1.4; margin: 0 0 1.3rem; padding-bottom: 0.75rem; }
+.markdown-content--report :deep(h1:first-child) { display: none; }
 .markdown-content--report :deep(h2) { color: var(--text-primary); font-family: var(--font-serif); font-size: 1.15rem; font-weight: 600; line-height: 1.5; margin: 1.8rem 0 0.75rem; }
 .markdown-content--report :deep(h3) { color: var(--text-secondary); font-family: var(--font-serif); font-size: 1rem; font-weight: 600; line-height: 1.55; margin: 1.25rem 0 0.5rem; }
 .markdown-content--report :deep(p), .markdown-content--report :deep(ul), .markdown-content--report :deep(ol) { margin: 0.6rem 0; }

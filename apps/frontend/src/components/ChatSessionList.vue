@@ -71,7 +71,7 @@ strong { font-size: var(--text-body); font-weight: 600; }
 small { color: var(--text-tertiary); font-size: var(--text-small); margin-top: 0.15rem; }
 .chat-session-list__delete { color: var(--text-tertiary); opacity: 0; }
 li:focus-within .chat-session-list__delete, li:hover .chat-session-list__delete, .chat-session-list__select--active + .chat-session-list__delete { opacity: 1; }
-.chat-session-list--rail { background: transparent; border: 0; max-height: clamp(12rem, 38vh, 24rem); margin: 0.6rem 0 0.5rem; }
+.chat-session-list--rail { background: transparent; border: 0; max-height: clamp(12rem, 48vh, 26rem); margin: 0.6rem 0 0.5rem; }
 .chat-session-list--rail .chat-session-list__header { border-color: #2a372f; min-height: 2.5rem; padding: 0 0.5rem; }
 .chat-session-list--rail .chat-session-list__header p { color: var(--rail-muted); font-size: var(--text-small); }
 .chat-session-list--rail .chat-session-list__header button, .chat-session-list--rail .chat-session-list__delete { color: var(--rail-muted); }

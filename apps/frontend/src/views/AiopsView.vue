@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import { Activity, FileText, GitBranch, History, Radio } from "lucide-vue-next";
 import { useRouter } from "vue-router";
 
@@ -64,7 +64,12 @@ function run(operation: () => Promise<unknown>): void {
 
 function selectDiagnostic(id: string): void {
   contentTab.value = "report";
-  run(() => aiops.selectDiagnostic(id));
+  run(async () => {
+    await aiops.selectDiagnostic(id);
+    if (!window.matchMedia("(max-width: 760px)").matches) return;
+    await nextTick();
+    document.querySelector(".aiops-view__center")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
 }
 
 function startDiagnostic(query: string, alert: Record<string, unknown> | undefined): void {
@@ -118,7 +123,7 @@ function openCaseDocument(documentId: string): void {
           :report="activeReport"
           :task-failed="aiops.activeTask?.status === 'failed'"
         />
-        <AiopsTimeline v-show="contentTab === 'events'" :events="aiops.liveEvents" :is-running="isEffectivelyRunning" />
+        <AiopsTimeline v-show="contentTab === 'events'" :events="aiops.liveEvents" :is-running="isEffectivelyRunning" :has-task="aiops.activeTask !== null" />
       </main>
 
       <aside class="aiops-view__right" aria-label="执行链与工具调用">
