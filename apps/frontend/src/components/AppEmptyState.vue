@@ -21,24 +21,25 @@ withDefaults(
   align-items: flex-start;
   border-top: 1px solid var(--line);
   display: grid;
-  gap: 0.65rem;
+  gap: 0.6rem;
   max-width: 42rem;
   padding: 2rem 0;
 }
 
 .empty-state__mark {
-  background: var(--accent-soft);
-  border: 1px solid var(--accent-border);
+  background: var(--accent);
   display: block;
-  height: 0.7rem;
-  width: 2.4rem;
+  height: 0.22rem;
+  width: 2.2rem;
 }
 
 h2 {
-  font-size: 1.05rem;
-  font-weight: 650;
+  font-family: var(--font-serif);
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   margin: 0;
 }
 
-p { color: var(--text-secondary); margin: 0; }
+p { color: var(--text-secondary); font-size: var(--text-body); margin: 0; }
 </style>

@@ -35,16 +35,16 @@ function metadataValue(value: unknown): string {
 </template>
 
 <style scoped>
-.chat-citation-detail { background: #fbfbfc; border: 1px solid var(--line); border-radius: var(--radius-md); display: grid; gap: 0.85rem; max-width: 46rem; padding: 1rem; }
+.chat-citation-detail { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); display: grid; gap: 0.8rem; max-width: 46rem; padding: 1rem; }
 header { align-items: start; display: flex; gap: 1rem; justify-content: space-between; }
-header p, section > p { color: var(--text-tertiary); font-size: 0.7rem; font-weight: 700; margin: 0 0 0.3rem; }
-h2 { font-size: 0.92rem; font-weight: 680; margin: 0; overflow-wrap: anywhere; }
-header button { align-items: center; border-radius: 0.45rem; color: var(--text-secondary); display: inline-flex; height: 2rem; justify-content: center; width: 2rem; }
+header p, section > p { color: var(--text-tertiary); font-size: var(--text-small); margin: 0 0 0.25rem; }
+h2 { font-family: var(--font-serif); font-size: var(--text-title); font-weight: 600; margin: 0; overflow-wrap: anywhere; }
+header button { align-items: center; border-radius: 4px; color: var(--text-secondary); display: inline-flex; height: 2rem; justify-content: center; width: 2rem; }
 header button:hover, .chat-citation-detail > button:hover { background: var(--surface-hover); }
 .chat-citation-detail__summary { display: flex; flex-wrap: wrap; gap: 1rem; margin: 0; }
-dt { color: var(--text-tertiary); font-size: 0.66rem; font-weight: 700; }
-dd { color: var(--text-secondary); font-size: 0.78rem; margin: 0.2rem 0 0; overflow-wrap: anywhere; }
-blockquote { border-left: 2px solid var(--accent-border); color: var(--text-secondary); font-size: 0.82rem; line-height: 1.6; margin: 0; padding-left: 0.7rem; }
+dt { color: var(--text-tertiary); font-size: var(--text-small); font-weight: 600; }
+dd { color: var(--text-secondary); font-size: var(--text-small); margin: 0.15rem 0 0; overflow-wrap: anywhere; }
+blockquote { border-left: 2px solid var(--accent-border); color: var(--text-secondary); font-size: var(--text-small); line-height: 1.65; margin: 0; padding-left: 0.7rem; }
 .chat-citation-detail__metadata { display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
-.chat-citation-detail > button { align-items: center; background: var(--accent-soft); border: 1px solid var(--accent-border); border-radius: 0.45rem; color: var(--accent-strong); display: inline-flex; font-size: 0.78rem; font-weight: 700; gap: 0.35rem; justify-self: start; min-height: 2.15rem; padding: 0 0.65rem; }
+.chat-citation-detail > button { align-items: center; background: var(--accent-soft); border: 1px solid var(--accent-border); border-radius: 4px; color: var(--accent-strong); display: inline-flex; font-size: var(--text-small); font-weight: 600; gap: 0.35rem; justify-self: start; min-height: 2.15rem; padding: 0 0.65rem; }
 </style>

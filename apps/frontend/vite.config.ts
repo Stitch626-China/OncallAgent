@@ -6,7 +6,7 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig(({ mode }) => {
   // Test runs only need deterministic public settings.
-  let publicConfig = { title: "Super AI", apiBaseUrl: "http://127.0.0.1:8000" };
+  let publicConfig = { title: "智维", apiBaseUrl: "http://127.0.0.1:8000" };
   if (mode !== "test") {
     const base = JSON.parse(readFileSync(new URL("../../config/project.json", import.meta.url), "utf8"));
     const user = JSON.parse(readFileSync(new URL("../../config/user.project.json", import.meta.url), "utf8"));

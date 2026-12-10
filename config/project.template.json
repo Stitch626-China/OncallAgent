@@ -9,7 +9,7 @@
     "memoryDatabaseUrl": "jdbc:sqlite:./var/agent-java.db"
   },
   "frontend": {
-    "title": "Super AI",
+    "title": "智维",
     "apiBaseUrl": "http://127.0.0.1:8081",
     "publicAnalyticsKey": "local-dev-analytics-disabled"
   },

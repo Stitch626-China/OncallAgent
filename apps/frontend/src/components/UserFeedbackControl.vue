@@ -71,19 +71,19 @@ async function remove(): Promise<void> {
 </template>
 
 <style scoped>
-.user-feedback { display: grid; gap: 0.45rem; justify-items: start; }
-.user-feedback__commands { align-items: center; color: var(--text-tertiary); display: flex; gap: 0.2rem; }
-.user-feedback__commands button { align-items: center; border-radius: 0.35rem; display: inline-flex; height: 1.85rem; justify-content: center; width: 1.85rem; }
+.user-feedback { display: grid; gap: 0.4rem; justify-items: start; }
+.user-feedback__commands { align-items: center; color: var(--text-tertiary); display: flex; gap: 0.15rem; }
+.user-feedback__commands button { align-items: center; border-radius: 4px; display: inline-flex; height: 1.85rem; justify-content: center; width: 1.85rem; }
 .user-feedback__commands button:hover, .user-feedback__commands button[aria-pressed="true"] { background: var(--surface-hover); color: var(--accent-strong); }
-.user-feedback__commands span { font-size: 0.68rem; margin-left: 0.2rem; }
-.user-feedback__form { background: var(--surface-raised); border: 1px solid var(--line); display: grid; gap: 0.65rem; max-width: 28rem; padding: 0.75rem; width: min(28rem, 100%); }
+.user-feedback__commands span { font-size: var(--text-small); margin-left: 0.2rem; }
+.user-feedback__form { background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-sm); display: grid; gap: 0.6rem; max-width: 28rem; padding: 0.75rem; width: min(28rem, 100%); }
 .user-feedback__form header, .user-feedback__form > div { align-items: center; display: flex; justify-content: space-between; }
-.user-feedback__form header strong { font-size: 0.78rem; }
+.user-feedback__form header strong { font-size: var(--text-small); font-weight: 600; }
 .user-feedback__form header button { color: var(--text-tertiary); }
-.user-feedback__form label { color: var(--text-secondary); display: grid; font-size: 0.7rem; gap: 0.3rem; }
-.user-feedback__form select, .user-feedback__form textarea { background: var(--surface); border: 1px solid var(--line-strong); border-radius: 0.35rem; color: var(--text-primary); font: inherit; padding: 0.5rem; resize: vertical; }
+.user-feedback__form label { color: var(--text-secondary); display: grid; font-size: var(--text-small); gap: 0.3rem; }
+.user-feedback__form select, .user-feedback__form textarea { background: var(--surface); border: 1px solid var(--line-strong); border-radius: 4px; color: var(--text-primary); font: inherit; font-size: var(--text-small); padding: 0.45rem; resize: vertical; }
 .user-feedback__form > div { justify-content: flex-end; gap: 0.45rem; }
-.user-feedback__form > div button { border: 1px solid var(--line-strong); border-radius: 0.35rem; font-size: 0.72rem; min-height: 1.9rem; padding: 0 0.55rem; }
-.user-feedback__form > div button:last-child { background: var(--accent-strong); border-color: var(--accent-strong); color: white; }
+.user-feedback__form > div button { border: 1px solid var(--line-strong); border-radius: 4px; font-size: var(--text-small); min-height: 1.9rem; padding: 0 0.55rem; }
+.user-feedback__form > div button:last-child { background: var(--accent); border-color: var(--accent); color: #f5f9f2; }
 .user-feedback--compact .user-feedback__commands button { height: 1.55rem; width: 1.55rem; }
 </style>

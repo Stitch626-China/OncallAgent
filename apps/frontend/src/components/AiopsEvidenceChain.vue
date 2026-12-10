@@ -176,7 +176,7 @@ function evidenceOutput(evidence: AiopsDiagnosticEvidence): readonly string[] { 
 <template>
   <section class="aiops-execution" aria-label="诊断执行链">
     <header>
-      <div><p>执行链</p><h3>Planner → Executor → Replanner</h3></div>
+      <div><h3>执行链</h3><p>Planner → Executor → Replanner</p></div>
       <GitBranch :size="18" aria-hidden="true" />
     </header>
 
@@ -217,30 +217,30 @@ function evidenceOutput(evidence: AiopsDiagnosticEvidence): readonly string[] { 
 </template>
 
 <style scoped>
-.aiops-execution { min-width: 0; padding: 1.2rem; }
+.aiops-execution { min-width: 0; padding: 1.15rem 1.2rem; }
 .aiops-execution > header { align-items: center; display: flex; justify-content: space-between; }
-.aiops-execution > header p { color: var(--text-tertiary); font-size: 0.7rem; font-weight: 700; margin: 0 0 0.3rem; }
-h3 { font-size: 0.95rem; font-weight: 680; margin: 0; }
-.aiops-execution__empty { color: var(--text-tertiary); font-size: 0.78rem; line-height: 1.5; margin: 0.85rem 0 0; }
+.aiops-execution > header h3 { font-family: var(--font-serif); font-size: var(--text-title); font-weight: 600; margin: 0; }
+.aiops-execution > header p { color: var(--text-tertiary); font-size: var(--text-small); margin: 0.25rem 0 0; }
+.aiops-execution__empty { color: var(--text-tertiary); font-size: var(--text-small); line-height: 1.6; margin: 0.85rem 0 0; }
 .aiops-execution__steps { display: grid; gap: 0; list-style: none; margin: 1rem 0 0; padding: 0; }
-.aiops-execution__steps li { display: grid; gap: 0.65rem; grid-template-columns: 1.65rem minmax(0, 1fr); padding-bottom: 1rem; position: relative; }
-.aiops-execution__steps li:not(:last-child)::after { background: var(--line-strong); content: ""; height: calc(100% - 1.75rem); left: 0.8rem; position: absolute; top: 1.7rem; width: 1px; }
-.aiops-execution__index { align-items: center; background: var(--accent-soft); border: 1px solid var(--accent-border); border-radius: 50%; color: var(--accent); display: inline-flex; font-size: 0.68rem; font-weight: 750; height: 1.65rem; justify-content: center; position: relative; width: 1.65rem; z-index: 1; }
-.aiops-execution__steps strong { display: block; font-size: 0.8rem; line-height: 1.45; overflow-wrap: anywhere; padding-top: 0.18rem; }
-.aiops-execution__output, .aiops-execution__tool-output { border-left: 2px solid var(--line-strong); color: var(--text-secondary); margin-top: 0.5rem; padding: 0.05rem 0 0.05rem 0.7rem; }
-.aiops-execution__output p, .aiops-execution__tool-output p { font-size: 0.72rem; line-height: 1.55; margin: 0.22rem 0; overflow-wrap: anywhere; word-break: break-word; }
+.aiops-execution__steps li { display: grid; gap: 0.65rem; grid-template-columns: 1.5rem minmax(0, 1fr); padding-bottom: 1rem; position: relative; }
+.aiops-execution__steps li:not(:last-child)::after { background: var(--line-strong); content: ""; height: calc(100% - 1.6rem); left: 0.72rem; position: absolute; top: 1.6rem; width: 1px; }
+.aiops-execution__index { align-items: center; background: transparent; border: 1px solid var(--accent-border); color: var(--accent-strong); display: inline-flex; font-family: var(--font-serif); font-size: var(--text-small); font-variant-numeric: tabular-nums; height: 1.5rem; justify-content: center; position: relative; width: 1.5rem; z-index: 1; }
+.aiops-execution__steps strong { display: block; font-size: var(--text-small); font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; padding-top: 0.15rem; }
+.aiops-execution__output, .aiops-execution__tool-output { border-left: 1px solid var(--line-strong); color: var(--text-secondary); margin-top: 0.45rem; padding: 0.05rem 0 0.05rem 0.65rem; }
+.aiops-execution__output p, .aiops-execution__tool-output p { font-size: var(--text-small); line-height: 1.6; margin: 0.2rem 0; overflow-wrap: anywhere; word-break: break-word; }
 .aiops-execution__tools { border-top: 1px solid var(--line); margin-top: 0.15rem; padding-top: 1rem; }
 .aiops-execution__tools > header { align-items: center; display: flex; justify-content: space-between; }
-.aiops-execution__tools h4 { align-items: center; color: var(--text-secondary); display: flex; font-size: 0.8rem; gap: 0.35rem; margin: 0; }
-.aiops-execution__tools > header > span { color: var(--text-tertiary); font-size: 0.72rem; }
-.aiops-execution__tool-list { display: grid; gap: 0.45rem; margin-top: 0.75rem; }
-.aiops-execution__tool-list details { border-bottom: 1px solid var(--line); padding: 0 0 0.5rem; }
+.aiops-execution__tools h4 { align-items: center; color: var(--text-secondary); display: flex; font-size: var(--text-small); font-weight: 600; gap: 0.35rem; margin: 0; }
+.aiops-execution__tools > header > span { color: var(--text-tertiary); font-size: var(--text-small); }
+.aiops-execution__tool-list { display: grid; gap: 0; margin-top: 0.6rem; }
+.aiops-execution__tool-list details { border-top: 1px solid var(--line); padding: 0.35rem 0; }
 .aiops-execution__tool-list summary { align-items: center; cursor: pointer; display: flex; justify-content: space-between; list-style: none; min-height: 2rem; }
 .aiops-execution__tool-list summary::-webkit-details-marker { display: none; }
 .aiops-execution__tool-list summary > span { align-items: center; display: flex; gap: 0.5rem; min-width: 0; }
-.aiops-execution__tool-list summary strong { font-size: 0.78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aiops-execution__tool-list summary strong { font-size: var(--text-small); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .aiops-execution__tool-list summary > svg { color: var(--text-tertiary); flex: 0 0 auto; transition: transform var(--transition-fast); }
 .aiops-execution__tool-list details[open] summary > svg { transform: rotate(180deg); }
+.aiops-execution__tool-list summary small { color: var(--text-tertiary); font-size: var(--text-small); max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.aiops-execution__evidence-id { color: var(--text-tertiary); display: block; font-size: var(--text-small); margin-top: 0.45rem; overflow-wrap: anywhere; }
 @media (max-width: 560px) { .aiops-execution { padding: 1rem; } }
-.aiops-execution__tool-list summary small { color: var(--text-tertiary); font-size: 0.62rem; max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.aiops-execution__tool-list details { background: var(--surface); border: 1px solid var(--line); border-radius: 0.55rem; padding: 0.45rem 0.55rem; }.aiops-execution__evidence-id { color: var(--text-tertiary); display: block; font-size: 0.6rem; margin-top: 0.5rem; overflow-wrap: anywhere; }.aiops-execution__output { border-left: 0; padding-left: 0; }.aiops-execution__steps strong { font-size: 0.75rem; font-weight: 600; }
 </style>

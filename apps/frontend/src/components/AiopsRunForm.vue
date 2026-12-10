@@ -35,7 +35,7 @@ function submit(): void {
 
 <template>
   <form class="aiops-run-form" @submit.prevent="submit">
-    <div class="aiops-run-form__header"><div><p>发起诊断</p><h2>开始一次诊断</h2></div><span v-if="isRunning" role="status">诊断执行中</span></div>
+    <div class="aiops-run-form__header"><div><h2>开始一次诊断</h2></div><span v-if="isRunning" role="status">诊断执行中</span></div>
     <label>诊断问题<textarea v-model="query" :disabled="disabled || isRunning" aria-label="诊断问题" placeholder="例如：排查结算服务 API 延迟升高" rows="3" /></label>
     <details class="aiops-run-form__context"><summary>附加告警上下文<span>可选</span></summary><label><span class="sr-only">告警上下文</span><textarea v-model="alertText" :disabled="disabled || isRunning" aria-label="告警上下文" placeholder='{"service":"checkout","severity":"high"}' rows="3" /></label></details>
     <p v-if="validationMessage" class="aiops-run-form__error" role="alert">{{ validationMessage }}</p>
@@ -44,19 +44,18 @@ function submit(): void {
 </template>
 
 <style scoped>
-.aiops-run-form { background: var(--surface); border-bottom: 1px solid var(--line); display: grid; gap: 0.9rem; padding: 1.1rem; }
+.aiops-run-form { background: var(--surface-raised); border-bottom: 1px solid var(--line); display: grid; gap: 0.85rem; padding: 1.1rem; }
 .aiops-run-form__header { align-items: center; display: flex; gap: 1rem; justify-content: space-between; }
-.aiops-run-form__header p { color: var(--text-tertiary); font-size: 0.7rem; font-weight: 700; margin: 0 0 0.3rem; }
-h2 { font-size: 0.9rem; font-weight: 680; margin: 0; }
-.aiops-run-form__header span { color: var(--accent-strong); font-size: 0.76rem; font-weight: 650; }
-label { color: var(--text-secondary); display: grid; font-size: 0.78rem; font-weight: 650; gap: 0.4rem; }
-label > span { color: var(--text-tertiary); font-weight: 500; }
-textarea { background: var(--surface-raised); border: 1px solid var(--line-strong); border-radius: 0.45rem; color: var(--text-primary); line-height: 1.5; padding: 0.6rem; resize: vertical; }
+h2 { font-family: var(--font-serif); font-size: var(--text-title); font-weight: 600; margin: 0; }
+.aiops-run-form__header span { color: var(--accent-strong); font-size: var(--text-small); font-weight: 600; }
+label { color: var(--text-secondary); display: grid; font-size: var(--text-small); font-weight: 600; gap: 0.35rem; }
+label > span { color: var(--text-tertiary); font-weight: 400; }
+textarea { background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-sm); color: var(--text-primary); font-size: var(--text-body); line-height: 1.6; padding: 0.6rem; resize: vertical; }
 textarea:focus { border-color: var(--accent); outline: 3px solid var(--accent-focus); }
-button { align-items: center; background: var(--accent); border-radius: 0.45rem; color: white; display: inline-flex; font-size: 0.82rem; font-weight: 650; gap: 0.4rem; justify-self: start; min-height: 2.5rem; padding: 0 0.8rem; }
+button { align-items: center; background: var(--accent); border-radius: var(--radius-sm); color: #f5f9f2; display: inline-flex; font-size: var(--text-small); font-weight: 600; gap: 0.4rem; justify-self: start; min-height: 2.45rem; padding: 0 0.8rem; }
 button:hover:not(:disabled) { background: var(--accent-strong); }
 button:disabled { cursor: not-allowed; opacity: 0.6; }
-.aiops-run-form__commands { display: flex; gap: 0.5rem; }.aiops-run-form__cancel { background: transparent; border: 1px solid var(--line-strong); color: var(--status-danger-text); }.aiops-run-form__cancel:hover:not(:disabled) { background: var(--status-danger-bg); }
-.aiops-run-form__error { color: var(--danger); font-size: 0.8rem; margin: 0; }
-.aiops-run-form__context { border: 1px solid var(--line); border-radius: 0.5rem; padding: 0.55rem; }.aiops-run-form__context summary { align-items: center; color: var(--text-secondary); cursor: pointer; display: flex; font-size: 0.68rem; justify-content: space-between; }.aiops-run-form__context summary span { color: var(--text-tertiary); font-size: 0.6rem; }.aiops-run-form__context textarea { margin-top: 0.6rem; width: 100%; }.aiops-run-form__header p { display: none; }.aiops-run-form__commands > button:first-child { justify-content: center; width: 100%; }.aiops-run-form__commands { flex-wrap: wrap; }
+.aiops-run-form__commands { display: flex; gap: 0.5rem; flex-wrap: wrap; }.aiops-run-form__cancel { background: transparent; border: 1px solid var(--line-strong); color: var(--status-danger-text); }.aiops-run-form__cancel:hover:not(:disabled) { background: var(--status-danger-bg); }
+.aiops-run-form__error { color: var(--danger); font-size: var(--text-small); margin: 0; }
+.aiops-run-form__context { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 0.55rem; }.aiops-run-form__context summary { align-items: center; color: var(--text-secondary); cursor: pointer; display: flex; font-size: var(--text-small); justify-content: space-between; }.aiops-run-form__context summary span { color: var(--text-tertiary); font-size: var(--text-small); }.aiops-run-form__context textarea { margin-top: 0.6rem; width: 100%; }.aiops-run-form__commands > button:first-child { justify-content: center; width: 100%; }
 </style>

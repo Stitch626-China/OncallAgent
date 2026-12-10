@@ -14,7 +14,7 @@ defineProps<{ readonly label: string }>();
   align-items: center;
   color: var(--text-secondary);
   display: inline-flex;
-  font-size: 0.9rem;
+  font-size: var(--text-body);
   gap: 0.65rem;
   min-height: 2.5rem;
 }

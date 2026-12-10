@@ -45,7 +45,7 @@ function handleKeydown(event: KeyboardEvent): void {
 
 <template>
   <form class="chat-composer" @submit.prevent="submit">
-    <label class="chat-composer__label" for="chat-message">输入问题</label>
+    <label class="chat-composer__label sr-only" for="chat-message">输入问题</label>
     <div class="chat-composer__row">
       <div class="chat-composer__field">
         <textarea ref="input" id="chat-message" v-model="content" rows="2" placeholder="描述你的问题，让知识与工具一起参与思考…" :disabled="inputDisabled" @keydown="handleKeydown" />
@@ -87,16 +87,16 @@ function handleKeydown(event: KeyboardEvent): void {
 </template>
 
 <style scoped>
-.chat-composer { background: white; display: grid; gap: 0.55rem; padding: 1rem clamp(1rem, 3vw, 3rem) 1.15rem; }
-.chat-composer__label { color: var(--text-tertiary); font-size: 0.68rem; }
-.chat-composer__row { align-items: center; display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr) 12.5rem; }
-.chat-composer__field { background: var(--surface); border: 1px solid var(--line-strong); border-radius: 0.9rem; display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 0.45rem; transition: border-color var(--transition-fast), box-shadow var(--transition-fast); }
-.chat-composer__field:focus-within { border-color: var(--accent-border); box-shadow: 0 0 0 3px var(--accent-focus); }
-textarea { background: transparent; border: 0; color: var(--text-primary); font-size: 0.85rem; line-height: 1.7; min-height: 3.3rem; outline: 0; overflow-y: auto; padding: 0.35rem 0.6rem; resize: none; width: 100%; }
+.chat-composer { background: var(--surface-raised); border-top: 1px solid var(--line); display: grid; gap: 0.45rem; padding: 0.9rem clamp(1rem, 3vw, 2.75rem) 1.1rem; }
+.chat-composer__label { color: var(--text-tertiary); font-size: var(--text-small); }
+.chat-composer__row { align-items: end; display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr) 12.5rem; }
+.chat-composer__field { background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 0.4rem; transition: border-color var(--transition-fast), box-shadow var(--transition-fast); }
+.chat-composer__field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-focus); }
+textarea { background: transparent; border: 0; color: var(--text-primary); font-size: var(--text-body); line-height: 1.7; min-height: 3.2rem; outline: 0; overflow-y: auto; padding: 0.3rem 0.55rem; resize: none; width: 100%; }
 textarea::placeholder { color: var(--text-tertiary); }.chat-composer__field textarea:focus-visible { outline: 0; }
-.chat-composer__field button { align-self: end; align-items: center; background: var(--accent); border-radius: 0.65rem; color: white; display: inline-flex; height: 2.15rem; justify-content: center; margin: 0.15rem; width: 2.15rem; }.chat-composer__field button:hover:not(:disabled) { background: var(--accent-strong); }.chat-composer__field button:disabled { background: #d2d8e6; opacity: 1; }
-.chat-composer__memory { display: grid; gap: 0.42rem; }.chat-composer__memory-head { align-items: center; display: flex; justify-content: space-between; }.chat-composer__memory-head span { align-items: center; color: var(--text-secondary); display: inline-flex; font-size: 0.67rem; gap: 0.35rem; }.chat-composer__memory-head strong { color: var(--accent); font-size: 0.7rem; font-variant-numeric: tabular-nums; }
-progress { accent-color: var(--accent); height: 0.28rem; width: 100%; }.chat-composer__memory-actions { display: grid; gap: 0.3rem; grid-template-columns: minmax(0, 1fr) auto; }select { background: var(--surface); border: 1px solid var(--line); border-radius: 0.4rem; color: var(--text-secondary); font-size: 0.65rem; min-width: 0; padding: 0.3rem; }.chat-composer__apply { border: 1px solid var(--line); border-radius: 0.4rem; color: var(--accent); font-size: 0.65rem; padding: 0.3rem 0.45rem; white-space: nowrap; }
-.chat-composer__hint { color: var(--text-tertiary); font-size: 0.63rem; }.chat-composer__status, .chat-composer__limit { color: var(--accent); font-size: 0.73rem; }.chat-composer__limit { color: var(--danger); }.chat-composer__spin { animation: spin 0.8s linear infinite; }@keyframes spin { to { transform: rotate(360deg); } }
-@media (max-width: 760px) { .chat-composer { padding: 0.7rem 1rem; }.chat-composer__row { grid-template-columns: minmax(0, 1fr); gap: 0.65rem; }.chat-composer__memory { grid-template-columns: 6rem 1fr; align-items: center; gap: 0.35rem 0.8rem; }.chat-composer__memory progress { display: none; }.chat-composer__label { clip-path: inset(50%); height: 1px; overflow: hidden; position: absolute; width: 1px; } }
+.chat-composer__field button { align-self: end; align-items: center; background: var(--accent); border-radius: var(--radius-sm); color: #f5f9f2; display: inline-flex; height: 2.2rem; justify-content: center; margin: 0.12rem; width: 2.2rem; }.chat-composer__field button:hover:not(:disabled) { background: var(--accent-strong); }.chat-composer__field button:disabled { background: var(--line-strong); opacity: 1; }
+.chat-composer__memory { display: grid; gap: 0.4rem; padding-bottom: 0.15rem; }.chat-composer__memory-head { align-items: center; display: flex; justify-content: space-between; }.chat-composer__memory-head span { align-items: center; color: var(--text-secondary); display: inline-flex; font-size: var(--text-small); gap: 0.35rem; }.chat-composer__memory-head strong { color: var(--accent-strong); font-size: var(--text-small); font-variant-numeric: tabular-nums; }
+progress { accent-color: var(--accent); height: 0.25rem; width: 100%; }.chat-composer__memory-actions { display: grid; gap: 0.3rem; grid-template-columns: minmax(0, 1fr) auto; }select { background: var(--surface); border: 1px solid var(--line); border-radius: 4px; color: var(--text-secondary); font-size: var(--text-small); min-width: 0; padding: 0.3rem; }.chat-composer__apply { border: 1px solid var(--line); border-radius: 4px; color: var(--accent-strong); font-size: var(--text-small); padding: 0.3rem 0.45rem; white-space: nowrap; }.chat-composer__apply:hover:not(:disabled) { background: var(--surface-hover); }
+.chat-composer__hint { color: var(--text-tertiary); font-size: var(--text-small); }.chat-composer__status, .chat-composer__limit { color: var(--accent-strong); font-size: var(--text-small); }.chat-composer__limit { color: var(--danger); }.chat-composer__spin { animation: spin 0.8s linear infinite; }@keyframes spin { to { transform: rotate(360deg); } }
+@media (max-width: 760px) { .chat-composer { padding: 0.7rem 1rem; }.chat-composer__row { grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }.chat-composer__memory { grid-template-columns: 6rem 1fr; align-items: center; gap: 0.35rem 0.8rem; }.chat-composer__memory progress { display: none; } }
 </style>

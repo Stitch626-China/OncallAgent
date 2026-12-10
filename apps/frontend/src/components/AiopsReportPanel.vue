@@ -23,7 +23,6 @@ defineProps<{
   <section class="aiops-report" aria-label="最终诊断报告" aria-live="polite">
     <header class="aiops-report__header">
       <div>
-        <p>DIAGNOSTIC REPORT</p>
         <h3>最终诊断报告</h3>
       </div>
       <span v-if="report" class="aiops-report__state aiops-report__state--ready">
@@ -72,24 +71,23 @@ defineProps<{
 </template>
 
 <style scoped>
-.aiops-report { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; min-width: 0; overflow: hidden; padding: 1.25rem 1.35rem; }
+.aiops-report { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; min-width: 0; overflow: hidden; padding: 1.15rem 1.35rem 1.25rem; }
 .aiops-report__header { align-items: center; display: flex; justify-content: space-between; }
-.aiops-report__header p { color: var(--text-tertiary); font-size: 0.7rem; font-weight: 700; margin: 0 0 0.3rem; }
-.aiops-report__header h3 { font-size: 1rem; font-weight: 720; margin: 0; }
-.aiops-report__state { align-items: center; border: 1px solid; border-radius: 99px; display: inline-flex; font-size: 0.72rem; font-weight: 700; gap: 0.35rem; min-height: 2rem; padding: 0.25rem 0.55rem; }
+.aiops-report__header h3 { font-family: var(--font-serif); font-size: var(--text-title); font-weight: 600; margin: 0; }
+.aiops-report__state { align-items: center; border: 1px solid; border-radius: 3px; display: inline-flex; font-size: var(--text-small); font-weight: 600; gap: 0.35rem; min-height: 1.9rem; padding: 0.2rem 0.5rem; }
 .aiops-report__state--ready { background: var(--status-success-bg); border-color: var(--status-success-border); color: var(--status-success-text); }
 .aiops-report__state--running { background: var(--status-running-bg); border-color: var(--status-running-border); color: var(--status-running-text); }
-.aiops-report__document { background: var(--surface-raised); border: 1px solid var(--line); border-radius: 0.65rem; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; margin-top: 1rem; min-height: 0; min-width: 0; overflow: hidden; }
-.aiops-report__meta { align-items: baseline; border-bottom: 1px solid var(--line); display: flex; gap: 0.75rem; justify-content: space-between; padding: 0.8rem 1rem; }
-.aiops-report__meta strong { font-size: 0.84rem; font-weight: 700; }
-.aiops-report__meta time { color: var(--text-tertiary); font-size: 0.72rem; white-space: nowrap; }
-.aiops-report__document > :deep(.markdown-content) { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: clamp(1rem, 2vw, 1.6rem); }
-.aiops-report__document footer { border-top: 1px solid var(--line); padding: 0.65rem 1rem; }
-.aiops-report__empty { align-items: center; background: var(--surface); border: 1px dashed var(--line-strong); border-radius: 0.7rem; color: var(--text-tertiary); display: flex; gap: 0.85rem; margin-top: 1rem; min-height: 6.5rem; padding: 1rem; }
+.aiops-report__document { background: transparent; border: 0; border-top: 1px solid var(--line); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; margin-top: 0.9rem; min-height: 0; min-width: 0; overflow: hidden; }
+.aiops-report__meta { align-items: baseline; display: flex; gap: 0.75rem; justify-content: space-between; padding: 0.75rem 0.1rem; }
+.aiops-report__meta strong { font-size: var(--text-body); font-weight: 600; }
+.aiops-report__meta time { color: var(--text-tertiary); font-size: var(--text-small); white-space: nowrap; }
+.aiops-report__document > :deep(.markdown-content) { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 0.15rem 1rem; }
+.aiops-report__document footer { border-top: 1px solid var(--line); padding: 0.6rem 0.1rem 0; }
+.aiops-report__empty { align-items: center; background: transparent; border: 0; border-top: 1px solid var(--line); border-radius: 0; color: var(--text-tertiary); display: flex; gap: 0.85rem; margin-top: 1rem; min-height: 6rem; padding: 1rem 0.1rem; }
 .aiops-report__empty svg { flex: 0 0 auto; }
-.aiops-report__empty strong { color: var(--text-secondary); display: block; font-size: 0.84rem; }
-.aiops-report__empty p { font-size: 0.78rem; line-height: 1.55; margin: 0.3rem 0 0; }
-.aiops-report__empty--running { background: var(--status-running-bg); border-color: var(--status-running-border); color: var(--status-running-text); }
-.aiops-report__empty--failed { background: var(--status-danger-bg); border-color: var(--status-danger-border); color: var(--status-danger-text); }
+.aiops-report__empty strong { color: var(--text-secondary); display: block; font-size: var(--text-body); font-weight: 600; }
+.aiops-report__empty p { font-size: var(--text-small); line-height: 1.6; margin: 0.25rem 0 0; }
+.aiops-report__empty--running { background: var(--status-running-bg); border-left: 2px solid var(--status-running-border); padding: 0.8rem 0.9rem; }
+.aiops-report__empty--failed { background: var(--status-danger-bg); border-left: 2px solid var(--status-danger-border); padding: 0.8rem 0.9rem; }
 @media (max-width: 560px) { .aiops-report { padding: 1rem; } .aiops-report__meta { align-items: flex-start; flex-direction: column; } .aiops-report__meta time { white-space: normal; } }
 </style>

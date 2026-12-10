@@ -17,6 +17,7 @@ defineProps<{
 </template>
 
 <style scoped>
-.placeholder-view > p { color: var(--text-tertiary); font-size: 0.78rem; font-weight: 650; margin: 0 0 0.6rem; text-transform: uppercase; }
-.placeholder-view > h2 { font-size: clamp(1.75rem, 3vw, 2.6rem); font-weight: 680; margin: 0 0 2.25rem; }
+.placeholder-view { padding: 2rem; }
+.placeholder-view > p { color: var(--text-tertiary); font-size: var(--text-small); margin: 0 0 0.5rem; }
+.placeholder-view > h2 { font-family: var(--font-serif); font-size: var(--text-display); font-weight: 600; letter-spacing: -0.02em; margin: 0 0 2rem; }
 </style>
