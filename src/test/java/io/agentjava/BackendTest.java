@@ -876,7 +876,7 @@ class BackendTest {
     var report = store.list("report", alice, s(task, "id")).get(0);
     assertEquals("未确认", s(map(report.get("payload")), "rootCause"));
     assertTrue(s(report, "content").contains("observed error"));
-    assertTrue(s(report, "content").contains("## 📊 结论"));
+    assertTrue(s(report, "content").contains("## 结论"));
     assertEquals(1, ((List<?>) report.get("evidenceIds")).size());
   }
 

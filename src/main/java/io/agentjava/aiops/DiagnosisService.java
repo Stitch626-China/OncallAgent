@@ -651,9 +651,9 @@ public class DiagnosisService {
     try {
       reportData =
           jsonAnswer(
-              "你是运维诊断报告作者。只依据给出的真实证据形成诊断，区分确认事实、推断与未知。证据不够时明确根因未确认。只提出修复建议，不执行修改。返回JSON"
-                  + " {\"title\":\"...\",\"content\":\"完整中文Markdown报告，严格以# 告警分析报告开始，包含## 📋"
-                  + " 活跃告警清单、## 🔍 告警根因分析1（详情、症状、日志证据ID、根因结论）、## 🛠️ 处理方案执行1（已执行只读查询、建议、预期效果）、## 📊"
+              "你是运维诊断报告作者。只依据给出的真实证据形成诊断，区分确认事实、推断与未知。证据不够时明确根因未确认。只提出修复建议，不执行修改。标题和正文不使用emoji、图标或装饰符号。返回JSON"
+                  + " {\"title\":\"...\",\"content\":\"完整中文Markdown报告，严格以# 告警分析报告开始，包含## 活跃告警清单、##"
+                  + " 告警根因分析1（详情、症状、日志证据ID、根因结论）、## 处理方案执行1（已执行只读查询、建议、预期效果）、##"
                   + " 结论（整体评估、关键发现、后续建议、风险评估）\",\"rootCause\":\"...\",\"remediation\":\"...\",\"summary\":\"...\",\"keywords\":[\"...\"]}。",
               encode(
                   obj(
@@ -666,10 +666,10 @@ public class DiagnosisService {
                       evidence)));
       if (s(reportData, "content").isBlank()) throw new IllegalStateException("报告正文为空");
     } catch (Exception error) {
-      StringBuilder content = new StringBuilder("# 告警分析报告\n\n## 📋 活跃告警清单\n\n");
+      StringBuilder content = new StringBuilder("# 告警分析报告\n\n## 活跃告警清单\n\n");
       content
           .append(s(t, "query"))
-          .append("\n\n## 🔍 告警根因分析1\n\n报告模型暂不可用。以下仅列出已取得的真实证据，根因尚未确认。\n\n");
+          .append("\n\n## 告警根因分析1\n\n报告模型暂不可用。以下仅列出已取得的真实证据，根因尚未确认。\n\n");
       for (var item : evidence)
         content
             .append("- 证据 `")
@@ -681,9 +681,9 @@ public class DiagnosisService {
             .append("\n");
       content.append(
           "\n"
-              + "## 🛠️ 处理方案执行1\n\n"
+              + "## 处理方案执行1\n\n"
               + "已执行步骤为证据链中的只读查询。建议人工核对证据后再决定修复措施；未执行任何写操作。\n\n"
-              + "## 📊 结论\n\n"
+              + "## 结论\n\n"
               + "根因未确认。风险：缺少模型综合分析，不能据此直接执行修复。验证：检查日志证据和告警上下文，恢复模型后重新诊断。\n");
       reportData =
           obj(

@@ -133,6 +133,22 @@ describe("AIOps components", () => {
     expect(wrapper.text()).toContain("正在等待诊断证据汇总");
   });
 
+  it("emits toggle-expand from the report reading control", async () => {
+    const wrapper = mount(AiopsReportPanel, {
+      props: {
+        report: { id: "report_1", title: "告警分析报告", content: "# 告警分析报告", createdAt: null },
+        isRunning: false,
+        hasTask: true,
+        taskFailed: false
+      }
+    });
+
+    await wrapper.find(".aiops-report__expand").trigger("click");
+    expect(wrapper.emitted("toggle-expand")).toHaveLength(1);
+    await wrapper.setProps({ expanded: true });
+    expect(wrapper.text()).toContain("退出阅读");
+  });
+
   it("lists a server-backed diagnosis case and selects its task", async () => {
     const longSummary = `# 告警分析报告\n\n${"长报告内容".repeat(80)}`;
     const wrapper = mount(AiopsCaseLibrary, {

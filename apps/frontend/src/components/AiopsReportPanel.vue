@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { FileCheck2, FileClock, FileWarning } from "lucide-vue-next";
+import { FileCheck2, FileClock, FileWarning, Maximize2, Minimize2 } from "lucide-vue-next";
 
 import MarkdownContent from "./MarkdownContent.vue";
 import UserFeedbackControl from "./UserFeedbackControl.vue";
@@ -16,7 +16,10 @@ defineProps<{
   readonly isRunning: boolean;
   readonly hasTask: boolean;
   readonly taskFailed: boolean;
+  readonly expanded?: boolean;
 }>();
+
+const emit = defineEmits<{ "toggle-expand": [] }>();
 </script>
 
 <template>
@@ -25,12 +28,27 @@ defineProps<{
       <div>
         <h3>最终诊断报告</h3>
       </div>
-      <span v-if="report" class="aiops-report__state aiops-report__state--ready">
-        <FileCheck2 :size="15" aria-hidden="true" />已沉淀
-      </span>
-      <span v-else-if="isRunning" class="aiops-report__state aiops-report__state--running">
-        <FileClock :size="15" aria-hidden="true" />生成中
-      </span>
+      <div class="aiops-report__actions">
+        <span v-if="report" class="aiops-report__state aiops-report__state--ready">
+          <FileCheck2 :size="15" aria-hidden="true" />已沉淀
+        </span>
+        <span v-else-if="isRunning" class="aiops-report__state aiops-report__state--running">
+          <FileClock :size="15" aria-hidden="true" />生成中
+        </span>
+        <button
+          v-if="report"
+          type="button"
+          class="aiops-report__expand"
+          :aria-label="expanded ? '退出阅读模式' : '展开阅读模式'"
+          :aria-pressed="expanded"
+          :title="expanded ? '退出阅读模式' : '展开阅读模式'"
+          @click="emit('toggle-expand')"
+        >
+          <Minimize2 v-if="expanded" :size="15" aria-hidden="true" />
+          <Maximize2 v-else :size="15" aria-hidden="true" />
+          <span>{{ expanded ? "退出阅读" : "展开阅读" }}</span>
+        </button>
+      </div>
     </header>
 
     <article v-if="report" class="aiops-report__document">
@@ -74,6 +92,9 @@ defineProps<{
 .aiops-report { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; min-width: 0; overflow: hidden; padding: 1.15rem 1.35rem 1.25rem; }
 .aiops-report__header { align-items: center; display: flex; justify-content: space-between; }
 .aiops-report__header h3 { font-family: var(--font-serif); font-size: var(--text-title); font-weight: 600; margin: 0; }
+.aiops-report__actions { align-items: center; display: flex; gap: 0.5rem; }
+.aiops-report__expand { align-items: center; border: 1px solid var(--line); border-radius: 3px; color: var(--text-secondary); display: inline-flex; font-size: var(--text-small); font-weight: 600; gap: 0.35rem; min-height: 1.9rem; padding: 0.2rem 0.5rem; }
+.aiops-report__expand:hover { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent-strong); }
 .aiops-report__state { align-items: center; border: 1px solid; border-radius: 3px; display: inline-flex; font-size: var(--text-small); font-weight: 600; gap: 0.35rem; min-height: 1.9rem; padding: 0.2rem 0.5rem; }
 .aiops-report__state--ready { background: var(--status-success-bg); border-color: var(--status-success-border); color: var(--status-success-text); }
 .aiops-report__state--running { background: var(--status-running-bg); border-color: var(--status-running-border); color: var(--status-running-text); }
@@ -89,5 +110,5 @@ defineProps<{
 .aiops-report__empty p { font-size: var(--text-small); line-height: 1.6; margin: 0.25rem 0 0; }
 .aiops-report__empty--running { background: var(--status-running-bg); border-left: 2px solid var(--status-running-border); padding: 0.8rem 0.9rem; }
 .aiops-report__empty--failed { background: var(--status-danger-bg); border-left: 2px solid var(--status-danger-border); padding: 0.8rem 0.9rem; }
-@media (max-width: 560px) { .aiops-report { padding: 1rem; } .aiops-report__meta { align-items: flex-start; flex-direction: column; } .aiops-report__meta time { white-space: normal; } }
+@media (max-width: 560px) { .aiops-report { padding: 1rem; } .aiops-report__meta { align-items: flex-start; flex-direction: column; } .aiops-report__meta time { white-space: normal; } .aiops-report__expand span { display: none; } }
 </style>

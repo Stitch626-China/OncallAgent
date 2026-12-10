@@ -34,4 +34,22 @@ describe("AIOps fixed workspace layout", () => {
       /\.aiops-report__document > :deep\(\.markdown-content\)\s*\{[^}]*overflow-y:\s*auto;/s
     );
   });
+
+  it("switches to a reading-first two-column layout at 1440px and below", () => {
+    expect(aiopsViewSource).toMatch(
+      /@media \(max-width: 1440px\) \{[\s\S]*?\.aiops-view__console\s*\{[^}]*grid-template-columns:\s*15rem minmax\(0, 1fr\);[^}]*grid-template-rows:\s*auto auto;/s
+    );
+    expect(aiopsViewSource).toMatch(
+      /@media \(max-width: 1440px\) \{[\s\S]*?\.aiops-view__center\s*\{[^}]*display:\s*block;[^}]*overflow:\s*visible;/s
+    );
+  });
+
+  it("provides an expanded reading mode that hides side panels and lets the report grow", () => {
+    expect(aiopsViewSource).toMatch(
+      /\.aiops-view--reading \.aiops-view__console\s*\{[^}]*display:\s*block;[^}]*overflow:\s*visible;/s
+    );
+    expect(aiopsViewSource).toMatch(
+      /\.aiops-view--reading \.aiops-view__left, \.aiops-view--reading \.aiops-view__right\s*\{[^}]*display:\s*none;/s
+    );
+  });
 });

@@ -20,6 +20,7 @@ const router = useRouter();
 const sourceTab = ref<"alerts" | "history">("history");
 const contentTab = ref<"report" | "events">("report");
 const inspectorTab = ref<"chain" | "cases">("chain");
+const reportExpanded = ref(false);
 const activeTitle = computed(() => aiops.activeTask?.query ?? "从告警出发，串联证据、工具调用与最终报告。");
 const activeStatus = computed(() => (aiops.isRunning ? "running" : aiops.activeTask?.status ?? "ready"));
 const evidenceCount = computed(() => aiops.evidenceChain?.evidence.length ?? 0);
@@ -88,7 +89,7 @@ function openCaseDocument(documentId: string): void {
 </script>
 
 <template>
-  <section class="aiops-view" aria-label="智能诊断工作区">
+  <section class="aiops-view" :class="{ 'aiops-view--reading': reportExpanded }" aria-label="智能诊断工作区">
     <header class="aiops-view__hero ui-page-heading"><div><h2>诊断中心</h2><p :title="activeTitle">{{ activeTitle }}</p></div><div class="aiops-view__hero-status"><AsyncStatusBadge :status="activeStatus"  /></div></header>
 
     <AppLoadingState v-if="aiops.isLoading && aiops.history.length === 0" label="正在加载诊断历史" />
@@ -118,10 +119,12 @@ function openCaseDocument(documentId: string): void {
         <div class="ui-tabs aiops-view__content-tabs" aria-label="诊断内容"><button type="button" :class="{ 'is-active': contentTab === 'report' }" :aria-pressed="contentTab === 'report'" @click="contentTab = 'report'"><FileText :size="15" />诊断报告</button><button type="button" :class="{ 'is-active': contentTab === 'events' }" :aria-pressed="contentTab === 'events'" @click="contentTab = 'events'"><Activity :size="15" />实时过程<span v-if="aiops.liveEvents.length">{{ aiops.liveEvents.length }}</span></button></div>
         <AiopsReportPanel
           v-show="contentTab === 'report'"
+          :expanded="reportExpanded"
           :has-task="aiops.activeTask !== null"
           :is-running="isEffectivelyRunning"
           :report="activeReport"
           :task-failed="aiops.activeTask?.status === 'failed'"
+          @toggle-expand="reportExpanded = !reportExpanded"
         />
         <AiopsTimeline v-show="contentTab === 'events'" :events="aiops.liveEvents" :is-running="isEffectivelyRunning" :has-task="aiops.activeTask !== null" />
       </main>
@@ -144,7 +147,12 @@ function openCaseDocument(documentId: string): void {
 .aiops-view__status-strip { border-bottom: 1px solid var(--line); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0.95rem 0.3rem; }.aiops-view__status-strip div { border-right: 1px solid var(--line); padding: 0 0.8rem; }.aiops-view__status-strip div:last-child { border: 0; }.aiops-view__status-strip span { color: var(--text-tertiary); display: block; font-size: var(--text-small); }.aiops-view__status-strip strong { display: block; font-family: var(--font-serif); font-size: 1.35rem; font-variant-numeric: tabular-nums; font-weight: 600; line-height: 1.5; margin-top: 0.1rem; }.aiops-view__status-strip div:first-child strong { color: var(--accent-strong); font-family: var(--font-serif); font-size: 0.95rem; line-height: 2.1; }
 .aiops-view__content-tabs { border-bottom: 1px solid var(--line); padding: 0.4rem 1rem 0; }.aiops-view__right { display: flex; flex-direction: column; overflow: hidden; }.aiops-view__inspector-tabs { border-bottom: 1px solid var(--line); flex-shrink: 0; padding: 0.4rem 0.7rem 0; }.aiops-view__inspector-tabs button { flex: 1; font-size: var(--text-small); justify-content: center; padding: 0 0.3rem; }.aiops-view__inspector-body { flex: 1; min-height: 0; overflow-y: auto; }
 .aiops-view__left :deep(.active-alert-list ul) { max-height: none; overflow: visible; }.aiops-view__left :deep(.aiops-history) { border-top: 0; }.aiops-view__right :deep(.aiops-case-library) { border-top: 0; }
-@media (max-width: 1400px) { .aiops-view__console { grid-template-columns: 15rem minmax(0, 1fr) 16rem; gap: 0.75rem; }.aiops-view { padding: 1.4rem 1.15rem; } }
-@media (max-width: 1150px) { .aiops-view { overflow-y: auto; }.aiops-view__console { grid-template-columns: 16rem minmax(0, 1fr); grid-template-rows: 36rem 28rem; align-content: start; overflow: visible; }.aiops-view__left { max-height: 44rem; }.aiops-view__center { min-height: 36rem; }.aiops-view__right { grid-column: 1 / -1; max-height: 32rem; }.aiops-view__hero p { max-width: 35rem; } }
-@media (max-width: 760px) { .aiops-view { display: block; overflow-y: auto; padding: 1rem; }.aiops-view__hero { margin-bottom: 1rem; }.aiops-view__hero h2 { font-size: 1.4rem; }.aiops-view__hero p { font-size: var(--text-small); max-width: 15rem; }.aiops-view__console { display: flex; flex-direction: column; gap: 1rem; }.aiops-view__left { max-height: 30rem; flex: 0 0 auto; }.aiops-view__center { height: 38rem; flex: 0 0 auto; }.aiops-view__right { height: 30rem; flex: 0 0 auto; }.aiops-view__status-strip div { padding: 0 0.65rem; } }
+.aiops-view--reading { display: block; overflow-y: auto; }
+.aiops-view--reading .aiops-view__hero { margin-bottom: 1.15rem; }
+.aiops-view--reading .aiops-view__console { display: block; overflow: visible; }
+.aiops-view--reading .aiops-view__left, .aiops-view--reading .aiops-view__right { display: none; }
+.aiops-view--reading .aiops-view__center { display: block; min-height: 0; overflow: visible; }
+.aiops-view--reading .aiops-view__status-strip, .aiops-view--reading .aiops-view__content-tabs { display: none; }
+@media (max-width: 1440px) { .aiops-view { display: block; overflow-y: auto; padding: 1.4rem 1.15rem; }.aiops-view__hero { margin-bottom: 1.15rem; }.aiops-view__hero p { max-width: 35rem; }.aiops-view__console { gap: 1rem; grid-template-columns: 15rem minmax(0, 1fr); grid-template-rows: auto auto; align-content: start; overflow: visible; }.aiops-view__left { align-self: start; max-height: 44rem; }.aiops-view__center { display: block; overflow: visible; }.aiops-view__right { grid-column: 1 / -1; height: 30rem; } }
+@media (max-width: 760px) { .aiops-view { display: block; overflow-y: auto; padding: 1rem; }.aiops-view__hero { margin-bottom: 1rem; }.aiops-view__hero h2 { font-size: 1.4rem; }.aiops-view__hero p { font-size: var(--text-small); max-width: 15rem; }.aiops-view__console { display: flex; flex-direction: column; gap: 1rem; }.aiops-view__left { max-height: 30rem; flex: 0 0 auto; }.aiops-view__center { height: auto; flex: 0 0 auto; }.aiops-view__right { height: 30rem; flex: 0 0 auto; }.aiops-view__status-strip div { padding: 0 0.65rem; } }
 </style>

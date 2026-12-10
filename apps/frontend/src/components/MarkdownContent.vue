@@ -10,8 +10,14 @@ const props = withDefaults(defineProps<{
 const parser = new Marked({ breaks: true, gfm: true });
 parser.use({ renderer: { html: () => "" } });
 
+const stripHeadingEmoji = (markdown: string) =>
+  markdown.replace(/^(#{1,6})\s+(?:[\p{Extended_Pictographic}\uFE0F\u200D]+\s*)+/gmu, "$1 ");
+
 const renderedContent = computed(() =>
-  DOMPurify.sanitize(parser.parse(props.content) as string, { USE_PROFILES: { html: true } })
+  DOMPurify.sanitize(
+    parser.parse(props.mode === "report" ? stripHeadingEmoji(props.content) : props.content) as string,
+    { USE_PROFILES: { html: true } }
+  )
 );
 </script>
 
