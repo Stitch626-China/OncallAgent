@@ -19,6 +19,7 @@ docs/.vitepress/dist/
 /target/
 /var/
 /.runtime/
+/refs/
 /config/project_real.json
 /config/user.project_real.json
 /config/project.json
