@@ -32,15 +32,18 @@ describe("knowledge document scrolling layout", () => {
     );
   });
 
-  it("bounds expanded detail and preview while restoring natural mobile flow", () => {
+  it("keeps one scroll container and lets the expanded detail flow naturally", () => {
     expect(detailSource).toMatch(
-      /\.knowledge-document-detail\s*\{[^}]*max-height:\s*clamp\([^}]*overflow-y:\s*auto;/s
+      /\.knowledge-document-detail\s*\{[^}]*min-width:\s*0;[^}]*padding:/s
     );
-    expect(detailSource).toMatch(
-      /\.knowledge-document-detail__preview ol\s*\{[^}]*max-height:\s*clamp\([^}]*overflow-y:\s*auto;/s
+    expect(detailSource).not.toMatch(
+      /\.knowledge-document-detail\s*\{[^}]*max-height:/s
     );
-    expect(detailSource).toMatch(
-      /@media \(max-width:\s*760px\)[^{]*\{[^}]*\.knowledge-document-detail[^}]*max-height:\s*none;[^}]*overflow:\s*visible;/s
+    expect(detailSource).not.toMatch(
+      /\.knowledge-document-detail__preview ol\s*\{[^}]*overflow-y:\s*auto;/s
+    );
+    expect(listSource).toMatch(
+      /\.knowledge-document-list\s*\{[^}]*overflow:\s*auto;/s
     );
   });
 });

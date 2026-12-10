@@ -17,10 +17,7 @@ const draft = reactive<McpConnectionMutationRequest>({
   retries: 1
 });
 const search = ref("");
-const toolSearch = ref("");
-const filteredTools = computed(() => (mcp.selected?.lastCheck?.tools ?? []).filter(tool =>
-  `${tool.name} ${tool.description}`.toLowerCase().includes(toolSearch.value.trim().toLowerCase())
-));
+const tools = computed(() => mcp.selected?.lastCheck?.tools ?? []);
 const filteredConnections = computed(() => mcp.connections.filter(connection =>
   `${connection.name} ${connection.url}`.toLowerCase().includes(search.value.trim().toLowerCase())
 ));
@@ -29,7 +26,6 @@ const healthyCount = computed(() => mcp.connections.filter(connection => connect
 const isNew = computed(() => mcp.selected === null);
 
 watch(() => mcp.selected, (connection) => {
-  toolSearch.value = "";
   if (connection === null) return;
   Object.assign(draft, {
     name: connection.name,
@@ -108,7 +104,7 @@ function run(operation: () => Promise<void>): void {
             <CheckCircle2 v-if="mcp.selected.lastCheck.ok" :size="17" aria-hidden="true" /><TriangleAlert v-else :size="17" aria-hidden="true" />
             <span><strong>{{ mcp.selected.lastCheck.ok ? '连接正常' : '连接异常' }}</strong><small>{{ mcp.selected.lastCheck.ok ? `发现 ${mcp.selected.lastCheck.toolCount} 个工具` : mcp.selected.lastCheck.error }}</small></span>
           </div>
-          <template v-if="mcp.selected?.lastCheck?.tools.length"><label class="ui-search mcp-view__tool-search"><Search :size="15" aria-hidden="true" /><input v-model="toolSearch" aria-label="搜索工具" placeholder="搜索工具名称或说明" /></label><ul><li v-for="tool in filteredTools" :key="tool.name"><Wrench :size="15" aria-hidden="true" /><details><summary><strong>{{ tool.name }}</strong><ChevronDown :size="14" aria-hidden="true" /><small>{{ tool.description.slice(0, 120) }}{{ tool.description.length > 120 ? '…' : '' }}</small></summary><p>{{ tool.description }}</p></details></li></ul><p v-if="filteredTools.length === 0" class="mcp-view__empty">没有匹配的工具。</p></template>
+          <template v-if="tools.length"><ul><li v-for="tool in tools" :key="tool.name"><Wrench :size="15" aria-hidden="true" /><details><summary><strong>{{ tool.name }}</strong><ChevronDown :size="14" aria-hidden="true" /><small>{{ tool.description.slice(0, 120) }}{{ tool.description.length > 120 ? '…' : '' }}</small></summary><p>{{ tool.description }}</p></details></li></ul></template>
           <p v-else class="mcp-view__empty">保存连接后执行检查，这里会展示服务返回的工具与说明。</p>
         </section>
       </main>
@@ -143,7 +139,7 @@ function run(operation: () => Promise<void>): void {
 .mcp-view__commands { border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 0.55rem; justify-content: flex-end; margin-top: 1.8rem; padding-top: 1.25rem; }.mcp-view__commands button { align-items: center; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); display: inline-flex; font-size: var(--text-small); gap: 0.4rem; min-height: 2.35rem; padding: 0 0.75rem; }.mcp-view__commands button:hover:not(:disabled) { background: var(--surface-hover); }.mcp-view__save { background: var(--accent); border-color: var(--accent) !important; color: #f5f9f2; }.mcp-view__save:hover:not(:disabled) { background: var(--accent-strong) !important; }.mcp-view__delete { color: var(--status-danger-text); margin-right: auto; }
 .mcp-view__check-summary { align-items: center; background: var(--status-success-bg); border: 1px solid var(--status-success-border); border-radius: var(--radius-sm); color: var(--status-success-text); display: flex; gap: 0.65rem; margin-top: 1.4rem; padding: 0.85rem; }.mcp-view__check-summary--failed { background: var(--status-danger-bg); border-color: var(--status-danger-border); color: var(--status-danger-text); }.mcp-view__check-summary strong, .mcp-view__check-summary small { display: block; }.mcp-view__check-summary strong { font-size: var(--text-body); }.mcp-view__check-summary small { font-size: var(--text-small); margin-top: 0.25rem; overflow-wrap: anywhere; }
 .mcp-view__inspection ul { display: grid; gap: 0; list-style: none; margin: 1rem 0 0; padding: 0; }.mcp-view__inspection li { align-items: start; border-top: 1px solid var(--line); display: grid; gap: 0.65rem; grid-template-columns: auto minmax(0, 1fr); padding: 0.85rem 0; }.mcp-view__inspection li > svg { color: var(--accent-strong); margin-top: 0.15rem; }.mcp-view__inspection li strong, .mcp-view__inspection li small { display: block; overflow-wrap: anywhere; }.mcp-view__inspection li strong { font-size: var(--text-body); font-weight: 600; }.mcp-view__inspection li small, .mcp-view__empty { color: var(--text-secondary); font-size: var(--text-small); line-height: 1.65; margin-top: 0.3rem; }
-.mcp-view__tool-search { margin-top: 1rem; }.mcp-view__inspection details { min-width: 0; }.mcp-view__inspection summary { cursor: pointer; display: grid; gap: 0.4rem; grid-template-columns: minmax(0, 1fr) auto; list-style: none; }.mcp-view__inspection summary::-webkit-details-marker { display: none; }.mcp-view__inspection summary svg { color: var(--text-tertiary); transition: transform var(--transition-fast); }.mcp-view__inspection details[open] summary svg { transform: rotate(180deg); }.mcp-view__inspection summary small { display: -webkit-box; grid-column: 1 / -1; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }.mcp-view__inspection details[open] summary small { display: none; }.mcp-view__inspection details p { border-top: 1px solid var(--line); color: var(--text-secondary); font-size: var(--text-small); line-height: 1.7; margin: 0.6rem 0 0; overflow-wrap: anywhere; padding-top: 0.65rem; white-space: pre-wrap; }
+.mcp-view__inspection details { min-width: 0; }.mcp-view__inspection summary { cursor: pointer; display: grid; gap: 0.4rem; grid-template-columns: minmax(0, 1fr) auto; list-style: none; }.mcp-view__inspection summary::-webkit-details-marker { display: none; }.mcp-view__inspection summary svg { color: var(--text-tertiary); transition: transform var(--transition-fast); }.mcp-view__inspection details[open] summary svg { transform: rotate(180deg); }.mcp-view__inspection summary small { display: -webkit-box; grid-column: 1 / -1; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }.mcp-view__inspection details[open] summary small { display: none; }.mcp-view__inspection details p { border-top: 1px solid var(--line); color: var(--text-secondary); font-size: var(--text-small); line-height: 1.7; margin: 0.6rem 0 0; overflow-wrap: anywhere; padding-top: 0.65rem; white-space: pre-wrap; }
 .mcp-view__empty { background: transparent; border: 0; border-top: 1px solid var(--line); border-radius: 0; color: var(--text-tertiary); font-size: var(--text-small); padding: 0.85rem 0; }
 .spin { animation: spin 0.8s linear infinite; } @keyframes spin { to { transform: rotate(360deg); } }
 @media (max-width: 1200px) { .mcp-view__workspace { grid-template-columns: 15rem minmax(0, 1fr); }.mcp-view__editor { grid-template-columns: minmax(0, 1fr); overflow-y: auto; }.mcp-view__editor > form, .mcp-view__inspection { overflow: visible; } }

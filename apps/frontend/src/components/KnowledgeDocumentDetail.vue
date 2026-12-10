@@ -44,7 +44,7 @@ function sourceLabel(): string {
 </template>
 
 <style scoped>
-.knowledge-document-detail { max-height: clamp(18rem, 58dvh, 38rem); min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: 1rem 1.15rem 1.2rem; scrollbar-gutter: stable; }
+.knowledge-document-detail { min-width: 0; padding: 1rem 1.15rem 1.2rem; }
 header { align-items: start; display: flex; gap: 0.75rem; justify-content: space-between; }
 p { color: var(--text-tertiary); font-size: var(--text-small); margin: 0 0 0.25rem; }
 h3 { font-size: var(--text-title); font-weight: 600; margin: 0; overflow-wrap: anywhere; }
@@ -56,7 +56,7 @@ dd { color: var(--text-secondary); font-size: var(--text-body); margin: 0; overf
 .knowledge-document-detail__hash { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--text-small); }
 .knowledge-document-detail__preview { border-top: 1px solid var(--line); color: var(--text-secondary); font-size: var(--text-small); margin-top: 1rem; padding-top: 1rem; }
 .knowledge-document-detail__preview h4 { color: var(--text-primary); font-size: var(--text-body); font-weight: 600; margin: 0; }
-.knowledge-document-detail__preview ol { display: grid; gap: 0.6rem; margin: 0.7rem 0 0; max-height: clamp(12rem, 34dvh, 24rem); overflow-y: auto; overscroll-behavior: contain; padding-left: 1.1rem; padding-right: 0.5rem; scrollbar-gutter: stable; }
+.knowledge-document-detail__preview ol { display: grid; gap: 0.6rem; margin: 0.7rem 0 0; padding-left: 1.1rem; padding-right: 0.5rem; }
 .knowledge-document-detail__preview p { font-size: var(--text-small); line-height: 1.6; margin: 0.25rem 0 0; white-space: pre-wrap; }
-@media (max-width: 760px) { .knowledge-document-detail, .knowledge-document-detail__preview ol { max-height: none; overflow: visible; overscroll-behavior: auto; scrollbar-gutter: auto; } dl { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { dl { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>

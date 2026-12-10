@@ -43,7 +43,7 @@ describe("workspace presentation interactions", () => {
     wrapper.unmount();
   });
 
-  it("searches connections and tools while preserving the selected connection and full descriptions", async () => {
+  it("searches connections while listing every discovered tool with full descriptions", async () => {
     const store = useMcpStore();
     vi.spyOn(store, "initialize").mockResolvedValue();
     store.connections = [{ ...connection("cls", "CLS"), lastCheck: { ok: true, toolCount: 2, checkedAt: null, error: null, tools: [
@@ -56,10 +56,10 @@ describe("workspace presentation interactions", () => {
     await wrapper.get('[aria-label="搜索 MCP 连接"]').setValue("missing");
     expect(wrapper.text()).toContain("没有匹配的连接");
     expect(store.selectedId).toBe("cls");
-    await wrapper.get('[aria-label="搜索工具"]').setValue("SearchLog");
-    expect(wrapper.findAll("details")).toHaveLength(1);
+    expect(wrapper.find('[aria-label="搜索工具"]').exists()).toBe(false);
+    expect(wrapper.findAll("details")).toHaveLength(2);
+    expect(wrapper.text()).toContain("QueryMetric");
     expect(wrapper.get("details p").text()).toBe("日志查询说明".repeat(30));
-    expect(wrapper.text()).not.toContain("QueryMetric");
     expect(store.connections).toHaveLength(2);
     wrapper.unmount();
   });
