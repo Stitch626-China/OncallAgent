@@ -82,8 +82,8 @@ copy config\user.project.template.json config\user.project.json
     "secretKey": "填写腾讯云 SecretKey"
   },
   "clsLogUpload": {
-    "region": "ap-guangzhou",
-    "endpoint": "https://ap-guangzhou.cls.tencentcs.com",
+    "region": "ap-beijing",
+    "endpoint": "https://ap-beijing.cls.tencentcs.com",
     "logsetId": "填写日志集 ID",
     "topicId": "填写日志主题 ID"
   }
