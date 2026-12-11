@@ -6,7 +6,11 @@
   "backend": {
     "host": "127.0.0.1",
     "port": 8081,
-    "memoryDatabaseUrl": "jdbc:sqlite:./var/agent-java.db"
+    "memoryDatabaseUrl": "jdbc:sqlite:./var/agent-java.db",
+    "readyCacheSeconds": 30
+  },
+  "auth": {
+    "sessionTtlDays": 30
   },
   "frontend": {
     "title": "智维",
@@ -103,6 +107,7 @@
     "clsSseUrl": "http://127.0.0.1:3000/sse",
     "timeoutSeconds": 15,
     "retries": 1,
+    "catalogCacheSeconds": 60,
     "toolTimeoutSeconds": {
       "TextToSearchLogQuery": 60
     }

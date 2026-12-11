@@ -15,6 +15,9 @@ import org.springframework.stereotype.Component;
 public class McpService {
   private final Store store;
   private final ProjectConfig config;
+  private final Map<String, CatalogEntry> catalog = new java.util.concurrent.ConcurrentHashMap<>();
+
+  private record CatalogEntry(List<Map<String, Object>> tools, long expiresAt) {}
 
   public McpService(Store store, ProjectConfig config) {
     this.store = store;
@@ -91,7 +94,34 @@ public class McpService {
             id.isEmpty() ? now() : store.get("mcp", owner, id).get("createdAt"),
             "updatedAt",
             now()));
-    return store.put("mcp", owner, "", v);
+    var saved = store.put("mcp", owner, "", v);
+    invalidate(owner, s(saved, "id"));
+    return saved;
+  }
+
+  public void invalidate(String owner, String id) {
+    catalog.remove(owner + "|" + id);
+  }
+
+  private void remember(String owner, String id, List<Map<String, Object>> tools) {
+    long ttl = Math.max(0, config.number("mcp", "catalogCacheSeconds", 60)) * 1000L;
+    if (ttl <= 0) return;
+    long now = System.currentTimeMillis();
+    if (catalog.size() > 256) {
+      catalog.entrySet().removeIf(e -> e.getValue().expiresAt <= now);
+      if (catalog.size() > 512) catalog.clear();
+    }
+    catalog.put(owner + "|" + id, new CatalogEntry(tools, now + ttl));
+  }
+
+  private List<Map<String, Object>> catalog(String owner, Map<String, Object> connection) {
+    long ttl = Math.max(0, config.number("mcp", "catalogCacheSeconds", 60)) * 1000L;
+    String key = owner + "|" + s(connection, "id");
+    var hit = catalog.get(key);
+    if (ttl > 0 && hit != null && hit.expiresAt > System.currentTimeMillis()) return hit.tools;
+    var tools = discover(connection);
+    remember(owner, s(connection, "id"), tools);
+    return tools;
   }
 
   public McpClientWrapper connect(Map<String, Object> c) {
@@ -137,10 +167,12 @@ public class McpService {
 
   public Map<String, Object> check(String owner, String id) {
     var c = store.get("mcp", owner, id);
+    invalidate(owner, id);
     List<Map<String, Object>> tools = List.of();
     String error = null;
     try {
       tools = discover(c);
+      remember(owner, id, tools);
     } catch (Exception e) {
       error = "MCP 连接失败，请检查地址与服务";
     }
@@ -165,7 +197,7 @@ public class McpService {
     var out = new LinkedHashMap<String, Map<String, Object>>();
     for (var c : list(owner)) {
       if (!Boolean.TRUE.equals(c.get("enabled"))) continue;
-      for (var t : discover(c)) {
+      for (var t : catalog(owner, c)) {
         String name = s(t, "name");
         if (out.containsKey(name)
             || Set.of("knowledge_retrieval", "get_current_time", "load_skill").contains(name))

@@ -3,9 +3,11 @@ package io.agentjava.auth;
 import static io.agentjava.store.Json.*;
 
 import io.agentjava.api.ApiException;
+import io.agentjava.config.ProjectConfig;
 import io.agentjava.store.Store;
 import java.nio.charset.StandardCharsets;
 import java.security.*;
+import java.time.*;
 import java.util.*;
 import org.bouncycastle.crypto.generators.Argon2BytesGenerator;
 import org.bouncycastle.crypto.params.Argon2Parameters;
@@ -14,10 +16,12 @@ import org.springframework.stereotype.Service;
 @Service
 public class AuthService {
   private final Store store;
+  private final ProjectConfig config;
   private final SecureRandom random = new SecureRandom();
 
-  public AuthService(Store store) {
+  public AuthService(Store store, ProjectConfig config) {
     this.store = store;
+    this.config = config;
   }
 
   public static String digest(String v) {
@@ -71,6 +75,7 @@ public class AuthService {
   }
 
   public Map<String, Object> login(Map<String, Object> req) {
+    cleanupExpired();
     var rows =
         store.db.queryForList(
             "SELECT id,password_hash FROM users WHERE email=?",
@@ -89,19 +94,54 @@ public class AuthService {
     random.nextBytes(t);
     String token = Base64.getUrlEncoder().withoutPadding().encodeToString(t);
     store.db.update(
-        "INSERT INTO auth_sessions VALUES(?,?,?,?,NULL)", digest(token), uid, now(), now());
+        "INSERT INTO auth_sessions VALUES(?,?,?,?,NULL,?)",
+        digest(token), uid, now(), now(), expiry());
     return obj("accessToken", token, "tokenType", "Bearer", "user", user(uid));
   }
 
   public Map<String, Object> current(String token) {
+    String hash = digest(token), stamp = now();
     var rows =
         store.db.queryForList(
-            "SELECT user_id FROM auth_sessions WHERE token_hash=? AND revoked_at IS NULL",
-            digest(token));
+            "SELECT user_id,expires_at,last_seen_at FROM auth_sessions WHERE token_hash=? AND"
+                + " revoked_at IS NULL",
+            hash);
     if (rows.isEmpty()) throw new ApiException("AUTH_UNAUTHENTICATED");
-    store.db.update(
-        "UPDATE auth_sessions SET last_seen_at=? WHERE token_hash=?", now(), digest(token));
-    return user(str(rows.get(0).get("user_id")));
+    var row = rows.get(0);
+    String expires = str(row.get("expires_at"));
+    Instant instant = Instant.now();
+    if (expires.isBlank())
+      store.db.update("UPDATE auth_sessions SET expires_at=? WHERE token_hash=?", expiry(), hash);
+    else if (expired(expires, instant)) {
+      store.db.update("UPDATE auth_sessions SET revoked_at=? WHERE token_hash=?", stamp, hash);
+      throw new ApiException("AUTH_UNAUTHENTICATED");
+    }
+    if (Instant.parse(str(row.get("last_seen_at"))).plusSeconds(60).isBefore(instant))
+      store.db.update("UPDATE auth_sessions SET last_seen_at=? WHERE token_hash=?", stamp, hash);
+    return user(str(row.get("user_id")));
+  }
+
+  private String expiry() {
+    return Instant.now()
+        .plus(Duration.ofDays(Math.max(1, config.number("auth", "sessionTtlDays", 30))))
+        .toString();
+  }
+
+  private static boolean expired(String value, Instant now) {
+    try {
+      return !Instant.parse(value).isAfter(now);
+    } catch (Exception e) {
+      return true;
+    }
+  }
+
+  private void cleanupExpired() {
+    Instant instant = Instant.now();
+    for (var row :
+        store.db.queryForList(
+            "SELECT token_hash,expires_at FROM auth_sessions WHERE expires_at IS NOT NULL"))
+      if (expired(str(row.get("expires_at")), instant))
+        store.db.update("DELETE FROM auth_sessions WHERE token_hash=?", row.get("token_hash"));
   }
 
   public Map<String, Object> user(String uid) {

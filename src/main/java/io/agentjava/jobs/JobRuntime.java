@@ -350,6 +350,12 @@ public class JobRuntime {
     closing = true;
     scheduler.shutdownNow();
     executor.shutdownNow();
+    try {
+      executor.awaitTermination(5, TimeUnit.SECONDS);
+      scheduler.awaitTermination(1, TimeUnit.SECONDS);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+    }
     store.db.update(
         "UPDATE background_jobs SET status='queued',lease_owner=NULL,lease_expires_at=NULL WHERE"
             + " status='running' AND lease_owner=?",

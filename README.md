@@ -10,7 +10,7 @@ OncallAgent（Agent Java / SignalOps）是中文 AIOps 智能运维工作台。S
 
 | 模块 | 能力 |
 |---|---|
-| 账号 | 注册、登录、注销、认证恢复，用户资源隔离 |
+| 账号 | 注册、登录、注销、认证恢复、会话有效期，用户资源隔离 |
 | 聊天 | 持久会话、AgentScope ReAct 工具调用、SSE、工具审计、引用和反馈 |
 | Prompt 与 Skill | 用户 Prompt 管理、标准 SKILL.md 上传、选择与按需正文加载 |
 | 会话记忆 | 手动压缩、每 30 轮压缩、70% 上下文占用自动压缩，摘要与原始历史分别保存 |
@@ -96,10 +96,13 @@ copy config\user.project.template.json config\user.project.json
 |---|---|
 | `backend.host`、`backend.port` | `127.0.0.1`、`8081`，后端监听地址 |
 | `backend.memoryDatabaseUrl` | `jdbc:sqlite:./var/agent-java.db`，业务数据库 |
+| `backend.readyCacheSeconds` | `30`，`/ready` 依赖检查结果缓存秒数，`0` 表示不缓存 |
+| `auth.sessionTtlDays` | `30`，登录会话有效期天数，过期后需重新登录 |
 | `frontend.title`、`frontend.apiBaseUrl` | 界面标题、`http://127.0.0.1:8081` |
 | `llm.baseUrl`、`llm.rerankUrl` | DashScope 聊天/Embedding 与独立 rerank 地址 |
 | `vectorStore.uri`、`vectorStore.collectionName` | `http://localhost:19530`、`agent_java_knowledge` |
 | `clsMcpServer.port`、`mcp.clsSseUrl` | `3000`、`http://127.0.0.1:3000/sse` |
+| `mcp.catalogCacheSeconds` | `60`，MCP 工具目录缓存秒数，`0` 表示不缓存 |
 | `prometheusAlerts.sources` | Prometheus v1 或 Alertmanager v2 告警 API 来源 |
 | `clsLogUpload` | 显式开发日志上传的地域、endpoint 和主题 |
 | `aiopsDemo` | SOP 导入使用的账号；需填写 password，backendBaseUrl 指向实际后端 |
@@ -123,6 +126,8 @@ copy config\user.project.template.json config\user.project.json
 上述示例应与自己的其他字段放在同一个 JSON 对象中。修改后端端口时，同时设置 `frontend.apiBaseUrl` 和 `aiopsDemo.backendBaseUrl`。修改 MCP 端口时，同时设置 `clsMcpServer.port` 和 `mcp.clsSseUrl`。
 
 Java 业务配置来自这两份 JSON。启动脚本将 CLS 凭据转换为官方 MCP 子进程需要的环境变量；前端只接收标题和 API 地址。配置修改后需重启相应服务，前端公共配置修改后需重启 Vite 或重新构建。
+
+MCP 工具目录按连接缓存 60 秒，避免每条聊天消息重复初始化连接；保存、检查或删除连接会立即使缓存失效。缓存时长可通过 `mcp.catalogCacheSeconds` 调整，设为 `0` 关闭缓存。
 
 MCP 连接页面中的超时适用于普通工具。`mcp.toolTimeoutSeconds` 可为慢工具设置独立超时下限，实际调用采用连接超时与工具下限中的较大值，最高 300 秒。默认 `TextToSearchLogQuery` 为 60 秒；它调用云端模型生成查询，15 秒可能不足。用户配置可覆盖此值：
 
@@ -241,8 +246,8 @@ curl -i http://127.0.0.1:8081/metrics
 Windows PowerShell 可用 `curl.exe`，避免与 PowerShell 的命令别名混淆。
 
 - `/health` 检查进程存活，不请求外部服务。
-- `/config/check` 校验 JSON 并检查 SQLite、Milvus、Qwen 与 MCP；`/ready` 返回就绪状态。成功为 HTTP 200，配置或依赖失败为 503。
-- 检查响应中的 `data.dependencies`，每项均应为 `ok: true`。检查会真实请求模型与 MCP，耗时受外部服务影响。
+- `/config/check` 实时校验 JSON 并检查 SQLite、Milvus、Qwen 与 MCP；`/ready` 复用最近一次检查结果（默认缓存 30 秒）。成功为 HTTP 200，配置或依赖失败为 503。
+- 检查响应中的 `data.dependencies`，每项均应为 `ok: true`。实时检查会真实请求模型与 MCP，耗时受外部服务影响；缓存期内 `/ready` 不再重复请求，需要立即复核时调用 `/config/check`。
 - `/health/mcp` 初始化 MCP 并获取实际工具目录；`/metrics` 返回 JSON 请求统计。
 - `/openapi.json` 提供接口文档。其他业务接口需要注册或登录后取得 Bearer token。
 

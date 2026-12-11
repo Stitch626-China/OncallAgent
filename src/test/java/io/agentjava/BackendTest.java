@@ -63,7 +63,7 @@ class BackendTest {
     Files.writeString(root.resolve("config/user.project.json"), "{}");
     config = new ProjectConfig(root);
     store = new Store(config);
-    auth = new AuthService(store);
+    auth = new AuthService(store, config);
     var a =
         auth.register(
             obj("email", "alice@example.test", "displayName", "Alice", "password", "TestPass123!"));
@@ -178,7 +178,7 @@ class BackendTest {
     Store again = new Store(config);
     assertEquals("真实证据", s(again.get("evidence", alice, "ev-persistent"), "summary"));
     assertEquals(
-        3, again.db.queryForObject("SELECT count(*) FROM schema_migrations", Integer.class));
+        4, again.db.queryForObject("SELECT count(*) FROM schema_migrations", Integer.class));
   }
 
   @Test
@@ -1057,5 +1057,100 @@ class BackendTest {
     assertTrue(service.discover(obj("name", "health", "retries", 1)).isEmpty());
     verify(service, times(2)).connect(anyMap());
     verify(client, times(2)).close();
+  }
+
+  @Test
+  void expiredSessionIsRejectedAndLastSeenWritesAreThrottled() {
+    String hash = AuthService.digest(token);
+    store.db.update(
+        "UPDATE auth_sessions SET expires_at=? WHERE token_hash=?",
+        Instant.now().minusSeconds(1).toString(),
+        hash);
+    var expired = assertThrows(ApiException.class, () -> auth.current(token));
+    assertEquals("AUTH_UNAUTHENTICATED", expired.code);
+
+    String fresh =
+        s(auth.login(obj("email", "alice@example.test", "password", "TestPass123!")), "accessToken");
+    String freshHash = AuthService.digest(fresh);
+    assertNotNull(
+        store.db.queryForObject(
+            "SELECT expires_at FROM auth_sessions WHERE token_hash=?", String.class, freshHash));
+    store.db.update(
+        "UPDATE auth_sessions SET last_seen_at=? WHERE token_hash=?",
+        Instant.now().minusSeconds(120).toString(),
+        freshHash);
+    String before =
+        store.db.queryForObject(
+            "SELECT last_seen_at FROM auth_sessions WHERE token_hash=?", String.class, freshHash);
+    assertEquals(alice, s(auth.current(fresh), "id"));
+    String after =
+        store.db.queryForObject(
+            "SELECT last_seen_at FROM auth_sessions WHERE token_hash=?", String.class, freshHash);
+    assertNotEquals(before, after);
+    auth.current(fresh);
+    assertEquals(
+        after,
+        store.db.queryForObject(
+            "SELECT last_seen_at FROM auth_sessions WHERE token_hash=?", String.class, freshHash));
+
+    store.db.update("UPDATE auth_sessions SET expires_at=NULL WHERE token_hash=?", freshHash);
+    auth.current(fresh);
+    assertNotNull(
+        store.db.queryForObject(
+            "SELECT expires_at FROM auth_sessions WHERE token_hash=?", String.class, freshHash));
+  }
+
+  @Test
+  void mcpCatalogIsCachedAndInvalidated() {
+    var service = spy(new McpService(store, config));
+    var client = mock(io.agentscope.core.tool.mcp.McpClientWrapper.class);
+    doReturn(client).when(service).connect(anyMap());
+    when(client.listTools()).thenReturn(reactor.core.publisher.Mono.just(List.of()));
+    store.put(
+        "mcp",
+        alice,
+        "",
+        obj(
+            "id", "mcp_cached",
+            "name", "CLS",
+            "url", "http://127.0.0.1:3000/sse",
+            "transport", "sse",
+            "enabled", true,
+            "timeoutSeconds", 15,
+            "retries", 0));
+    assertTrue(service.tools(alice).isEmpty());
+    assertTrue(service.tools(alice).isEmpty());
+    verify(service, times(1)).connect(anyMap());
+    service.invalidate(alice, "mcp_cached");
+    service.tools(alice);
+    verify(service, times(2)).connect(anyMap());
+  }
+
+  @Test
+  void readyDependencyChecksAreCachedWhileConfigCheckStaysFresh() throws Exception {
+    config.data.put(
+        "backend",
+        obj(
+            "port", 8081,
+            "memoryDatabaseUrl", "jdbc:sqlite:./test.db",
+            "readyCacheSeconds", 30));
+    config.data.put(
+        "llm",
+        obj(
+            "apiKey", "test",
+            "baseUrl", "http://127.0.0.1:1",
+            "chatModel", "test",
+            "embeddingModel", "test",
+            "rerankModel", "test",
+            "rerankUrl", "http://127.0.0.1:1",
+            "embeddingDimensions", 1024,
+            "modelCapabilities", obj("test", obj("contextWindowTokens", 10000))));
+    config.data.put("vectorStore", obj("uri", "http://127.0.0.1:1", "vectorDimension", 1024));
+    config.data.put("mcp", obj("clsSseUrl", "http://127.0.0.1:1/sse"));
+    mvc.perform(get("/ready")).andExpect(status().isOk());
+    mvc.perform(get("/ready")).andExpect(status().isOk());
+    verify(model, times(1)).answer("仅回复OK", "健康检查");
+    mvc.perform(get("/config/check")).andExpect(status().isOk());
+    verify(model, times(2)).answer("仅回复OK", "健康检查");
   }
 }

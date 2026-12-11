@@ -108,7 +108,7 @@ public class ApiController {
         }
         var deps =
             err == null
-                ? dependencies()
+                ? (path.equals("/ready") ? readyDependencies() : dependencies())
                 : obj("configuration", obj("ok", false, "error", "配置无效，未连接外部依赖"));
         boolean good =
             err == null
@@ -430,6 +430,7 @@ public class ApiController {
           }
           if (method.equals("DELETE")) {
             store.delete("mcp", owner, p[2]);
+            mcp.invalidate(owner, p[2]);
             ok(req, res, obj("deleted", true, "connectionId", p[2]));
             return;
           }
@@ -567,9 +568,30 @@ public class ApiController {
             return thread;
           });
 
+  private volatile Map<String, Object> readyCache;
+  private volatile long readyCacheAt;
+  private final Object readyLock = new Object();
+
   @jakarta.annotation.PreDestroy
   public void stopDependencyChecks() {
     dependencyExecutor.shutdownNow();
+  }
+
+  private Map<String, Object> readyDependencies() {
+    int ttl = Math.max(0, config.number("backend", "readyCacheSeconds", 30));
+    if (ttl == 0) return dependencies();
+    long now = System.currentTimeMillis();
+    var cached = readyCache;
+    if (cached != null && now - readyCacheAt < ttl * 1000L) return cached;
+    synchronized (readyLock) {
+      now = System.currentTimeMillis();
+      cached = readyCache;
+      if (cached != null && now - readyCacheAt < ttl * 1000L) return cached;
+      var deps = dependencies();
+      readyCache = deps;
+      readyCacheAt = now;
+      return deps;
+    }
   }
 
   private Map<String, Object> dependencies() {

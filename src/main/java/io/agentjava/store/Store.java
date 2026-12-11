@@ -29,7 +29,7 @@ public class Store {
       var tx =
           new org.springframework.transaction.support.TransactionTemplate(
               new org.springframework.jdbc.datasource.DataSourceTransactionManager(ds));
-      for (int i = 1; i <= 3; i++) {
+      for (int i = 1; i <= 4; i++) {
         if (db.queryForObject(
                 "SELECT count(*) FROM schema_migrations WHERE version=?", Integer.class, i)
             == 0) {
