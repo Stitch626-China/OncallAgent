@@ -51,6 +51,17 @@ copy config\user.project.template.json config\user.project.json
 
 修改后端端口时同时调整 `frontend.apiBaseUrl` 和 `aiopsDemo.backendBaseUrl`；修改 CLS MCP 端口时同时调整 `mcp.clsSseUrl`。前端只注入标题和 API 地址。配置修改后重启对应进程。
 
+可选运行参数：
+
+| 配置 | 默认 | 说明 |
+|---|---|---|
+| `backend.readyCacheSeconds` | `30` | `/ready` 复用最近一次依赖检查的秒数，`0` 关闭 |
+| `mcp.catalogCacheSeconds` | `60` | MCP 工具目录按连接缓存的秒数，`0` 关闭；连接变更立即失效 |
+| `auth.sessionTtlDays` | `30` | 登录会话有效期，过期后需重新登录 |
+| `mcp.toolTimeoutSeconds` | — | 慢工具的超时下限，实际取连接超时与下限的较大值，最高 300 秒 |
+
+`mcp.toolTimeoutSeconds` 按工具名配置，例如 `{"TextToSearchLogQuery": 60}`；它只提高下限，不缩短连接页面设置的超时。
+
 ## 启动
 
 macOS / Linux：

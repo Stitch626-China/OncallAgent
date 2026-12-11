@@ -56,4 +56,39 @@ SQLite 与 Milvus 没有跨系统事务。索引失败保留明确状态，修�
 
 后台任务保存租约、心跳、尝试次数与事件。诊断保存阶段检查点；关闭浏览器或断开 SSE 不会取消后台任务，取消使用业务接口或页面操作。
 
+## 手动清理任务事件
+
+项目默认不自动清理、不截断任何诊断证据或调用痕迹。需要释放 SQLite 空间时，可手动清理当前账号已结束任务的事件回放副本：
+
+```bash
+# 预览：只统计，不删除（confirm 缺省为 false）
+curl -s -X POST http://127.0.0.1:8081/maintenance/events:cleanup \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"olderThanDays":90}'
+
+# 确认删除：仅删除当前账号 90 天前已结束任务的事件
+curl -s -X POST http://127.0.0.1:8081/maintenance/events:cleanup \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"olderThanDays":90,"confirm":true}'
+```
+
+响应包含 `cutoff`、`matchedJobs`、`matchedEvents`、`estimatedBytes` 和 `deleted`。`olderThanDays` 取值 1–3650；只清理当前 Bearer token 用户 `succeeded / failed / cancelled` 且 `completed_at` 早于截止时间的任务事件，`queued / running` 和其他用户不受影响。清理只删除 `background_job_events`（SSE 事件回放副本），不删除任务行、诊断历史、报告及 `steps / audit / evidence / report_evidence / checkpoint / case` 证据链，旧任务仍可打开，只是更早的 SSE 回放不可用。SQLite 文件不会立即缩小，需要释放磁盘空间时先停止后端，再执行 `sqlite3 var/agent-java.db 'VACUUM;'`。
+
+## 常见问题
+
+| 现象 | 检查方法 |
+|---|---|
+| 启动报 JSON 文件缺失或无效 | 确认两份本地配置存在、JSON 语法正确，启动目录为仓库根目录 |
+| Maven 编译失败 | 核对 `java -version` 与 `mvn -version` 使用的 JDK，确保不低于 17，检查依赖下载网络 |
+| Docker 服务无法启动 | 先执行 `docker info`，查看 `docker compose -f infra/compose.yaml ps` 和相应容器日志 |
+| 脚本返回但页面/API 内容不对 | 启动器复用了占用端口的服务；核对 5175、8081、19530、9093、3000 上的实际进程 |
+| `/ready` 或 `/config/check` 返回 503 | 阅读 `data.configuration` / `data.dependencies`，核对模型权限、窗口、Milvus 地址与 MCP 服务 |
+| 普通聊天可用，文档索引失败 | 核对 Embedding 模型权限、1024 维配置、Milvus 健康状态和任务错误 |
+| 检索失败或 rerank 报错 | 核对 rerank 模型、地址与账号权限，检查索引状态及引用的文档是否属于当前账号 |
+| 没有活动告警 | 检查 `prometheusAlerts.sources` 和源 API；开发告警会过期，按需重新发布 |
+| 健康检查有 MCP 工具，聊天/诊断没有 | 在当前账号下创建、检查并启用 MCP 连接 |
+| CLS 没有匹配日志 | 检查主题、地域、时间范围、查询条件以及日志索引是否已可见 |
+| 修改配置没有生效 | 停止相应服务再启动；已有监听端口不会被启动器重启 |
+| Windows 文档构建失败 | 检查相对符号链接和 Developer Mode，见 Windows 指南 |
+
 普通启动只启动服务。上传日志、发布开发告警和导入 SOP 的操作见 [日志与告警联调](tutorials/real-log-and-alert.md)。
