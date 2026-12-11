@@ -1,0 +1,94 @@
+# 升级与优化记录
+
+按时间倒序记录每次交付的升级与优化，便于回溯“改了什么、影响哪里、如何验证”。结构性功能变更仍以[功能设计记录](/changes/)（openspec）为准，本页只做时间线索引，不替代设计文档。
+
+维护约定：
+
+- 每次功能、优化或修复提交后，在最新日期下追加一条；同一天的多个提交按主题归并，保留提交短哈希。
+- 每条至少写清改动内容、影响面（接口 / 配置 / 数据 / 界面）和验证入口。
+- 删除或弃用的能力标注“已移除”并说明替代路径，不保留无用的旧说明。
+- 涉及接口契约或数据库结构变化时，同步更新 README、共享契约与迁移文件。
+
+## 2026-12-11
+
+### 诊断历史分页与检索 N+1 消除 `8b985fb`
+
+- 诊断历史按更新时间倒序分页返回摘要，每页 50 条，前端支持“加载更多”；列表不再携带完整报告与后台任务，详情与证据按需拉取。
+- 知识检索改为批量取文档，消除列表与检索的 N+1 查询；已删除或不可用文档被跳过，并在聊天中提示跳过来源数量。
+- 影响：`GET /aiops/diagnoses` 响应结构、诊断与聊天服务、`aiops` 前端 store；OpenAPI 与共享契约同步。
+- 验证入口：`mvn -q test`、`npm run contracts:test`、`npm run frontend:test`。
+
+### MCP / 就绪检查缓存、会话过期与停机收尾 `6ec50c7`
+
+- MCP 工具目录按连接缓存 60 秒，`mcp.catalogCacheSeconds` 可调，`0` 关闭；保存、检查或删除连接会立即使缓存失效。
+- `/ready` 复用最近一次依赖检查结果（`backend.readyCacheSeconds`，默认 30 秒），`/config/check` 保持实时。
+- 登录会话增加有效期（`auth.sessionTtlDays`，默认 30 天）、过期清理与 `last_seen` 节流；迁移 `V4.sql` 新增 `auth_sessions.expires_at` 及索引。
+- 后台任务停机时等待执行线程退出，避免半完成状态。
+- 验证入口：`mvn -q test`（缓存、过期与停机用例）。
+
+### 文档修正 `ec314db`
+
+- CLS 配置示例地域统一改为北京（`ap-beijing`）。
+
+## 2026-12-10
+
+### 视觉重构“墨与青瓷”并更名智维 `fadf443`
+
+- 重建全局设计令牌、侧栏、登录页与四个主页面；移除英文眉标、装饰胶囊和卡片套卡片。
+- 修复空对话自动滚底导致的标题裁切；浏览器标题跟随 `frontend.title`。
+- 影响：37 个前端文件及配置模板，仅界面层，无接口变化。
+- 验证入口：`npm run frontend:typecheck`、`npm run frontend:test`、`npm run frontend:build`。
+
+### 删除遗留前端传输层与手动保存案例 `050e802`
+
+- 移除仅被测试引用的 `protectedDataClient`、`protectedDataState`、`authState` 旧层、占位视图与 `saveLegacy` 接口、契约和测试桩，净删约 1790 行。
+- 成功诊断仍自动沉淀案例，不影响主流程。
+- 验证入口：`mvn -q test`、`npm run contracts:test`、`npm run frontend:test`。
+
+### 工具返回转为可读证据链 `e4ab6c8`
+
+- 后端新增证据摘要器，前端新增证据摘要模块并重构证据链组件；工具原始返回转换为“命中 N 条日志”“聚合结果为 0”“索引已开启”等结论。
+- 证据按报告引用顺序展示支持、无数据、失败三类结论，保留完整证据 ID；原始数据仍保存在证据 payload。
+- 验证入口：`mvn -q test`（证据摘要用例）、`npm run frontend:test`。
+
+### 诊断报告阅读布局 `8b46975`
+
+- 1440px 及以下采用“历史 + 报告”两栏，报告自然展开整页滚动；更宽屏保持三栏。
+- 新增“展开阅读 / 退出阅读”通栏模式；报告隐藏重复的模型一级标题并移除标题 emoji。
+- 验证入口：`npm run frontend:test`（布局与 Markdown 用例）。
+
+### 文档详情滚动与 MCP 工具列表 `48359bb`
+
+- 文档详情移除外层与分片预览的 `max-height` / `overflow-y`，仅文档列表作为唯一滚动容器。
+- MCP 页面移除工具搜索框及匹配逻辑，工具完整展示，仅保留连接搜索。
+- 验证入口：`npm run frontend:test`（滚动约束与工作台呈现用例）。
+
+### 诊断与长会话数据态 `604990d`
+
+- 会话侧栏历史列表增高；历史诊断时间线提示查看持久化执行证据；移动端选择历史后自动滚动到报告。
+- 验证入口：`npm run frontend:test`。
+
+### 本地基础设施与忽略规则 `6171287` `66f432c`
+
+- MinIO 改用公共替代镜像 `alpine/minio`，规避官方镜像下架后无法拉取。
+- 忽略 `.vscode` 与 `.trae-html-share-packages` 等本地编辑器、临时分享目录。
+
+## 2026-12-07
+
+### 文档整理与参考补充 `4dd8fee` `bd27f0d` `d47bfac`
+
+- 删除 `AGENTS.md`、仓库内 OpenSpec 发布技能副本与 `scripts/implementation-plan.json` 等冗余说明。
+- 新增[同类项目与设计参考](related-projects.md)，补充相似度抽查记录，并在 README 与文档首页挂链。
+
+## 2026-11-23
+
+### OpenSpec 升级与技能全局化 `b86fbc5`
+
+- 升级 OpenSpec 至 2.1.1，技能统一安装到 `~/.agents/skills`，删除仓库内 `.codex/skills` 副本。
+- 同步依赖声明与锁文件，避免每个项目重复维护。
+
+## 2026-11-02
+
+### 初始基线 `373e54c`
+
+- 初始化 OncallAgent AIOps 工作台：Spring Boot + AgentScope 后端、Vue 3 工作台、SQLite 持久化、Milvus 检索、MCP 与智能诊断，附带 27 项 OpenSpec 规格与设计记录。
