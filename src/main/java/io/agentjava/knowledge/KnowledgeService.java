@@ -326,11 +326,17 @@ public class KnowledgeService {
     store.put("document", owner, s(t, "knowledgeBaseId"), d);
   }
 
+  public record Retrieval(List<Map<String, Object>> references, List<String> skippedDocumentIds) {}
+
   public List<Map<String, Object>> retrieve(String owner, String query) {
     return retrieve(owner, obj("query", query));
   }
 
   public List<Map<String, Object>> retrieve(String owner, Map<String, Object> input) {
+    return retrieveWithSkipped(owner, input).references();
+  }
+
+  public Retrieval retrieveWithSkipped(String owner, Map<String, Object> input) {
     String query = s(input, "query").trim();
     int topK = input.containsKey("topK") ? n(input.get("topK")) : 5;
     if (query.isBlank() || query.length() > 10000 || topK < 1 || topK > 5)
@@ -362,7 +368,7 @@ public class KnowledgeService {
                                 Objects.equals(
                                     decode(s(c, "metadata")).get(e.getKey()), e.getValue())))
             .toList();
-    if (chunks.isEmpty()) return List.of();
+    if (chunks.isEmpty()) return new Retrieval(List.of(), List.of());
     var vectorFuture =
         CompletableFuture.supplyAsync(
             () ->
@@ -394,12 +400,27 @@ public class KnowledgeService {
       f.put("bm25Score", h.get("score"));
       f.put("rrfScore", ((Number) f.get("rrfScore")).doubleValue() + 1.0 / (60 + i + 1));
     }
+    var chunkById = new LinkedHashMap<String, Map<String, Object>>();
+    for (var ch : chunks) chunkById.putIfAbsent(s(ch, "id"), ch);
+    var candidateDocIds = new LinkedHashSet<String>();
+    for (String chunkId : fused.keySet()) {
+      var ch = chunkById.get(chunkId);
+      if (ch != null) candidateDocIds.add(s(ch, "document_id"));
+    }
+    var documents = store.getMany("document", owner, candidateDocIds);
+    var skipped = new LinkedHashSet<String>();
     var candidates = new ArrayList<Map<String, Object>>();
-    for (var ch : chunks) {
-      var f = fused.get(s(ch, "id"));
-      if (f == null) continue;
-      var d = get(owner, kb, s(ch, "document_id"));
+    for (var entry : fused.entrySet()) {
+      var ch = chunkById.get(entry.getKey());
+      if (ch == null) continue;
+      String documentId = s(ch, "document_id");
+      var d = documents.get(documentId);
+      if (d == null || !s(d, "knowledgeBaseId").equals(kb) || !s(d, "status").equals("ready")) {
+        skipped.add(documentId);
+        continue;
+      }
       if (!s(d, "indexStatus").equals("indexed")) continue;
+      var f = entry.getValue();
       for (String key : List.of("vectorRank", "vectorScore", "bm25Rank", "bm25Score"))
         f.putIfAbsent(key, null);
       f.putAll(
@@ -411,7 +432,7 @@ public class KnowledgeService {
               "id",
               s(ch, "id"),
               "documentId",
-              s(ch, "document_id"),
+              documentId,
               "knowledgeBaseId",
               kb,
               "title",
@@ -435,7 +456,7 @@ public class KnowledgeService {
                 x -> -((Number) x.get("rrfScore")).doubleValue())
             .thenComparing(x -> s(x, "chunkId")));
     candidates = new ArrayList<>(candidates.subList(0, Math.min(20, candidates.size())));
-    if (candidates.isEmpty()) return List.of();
+    if (candidates.isEmpty()) return new Retrieval(List.of(), List.copyOf(skipped));
     var ranks = model.rerank(query, candidates.stream().map(x -> s(x, "content")).toList());
     List<Map<String, Object>> out = new ArrayList<>();
     for (var rank : ranks) {
@@ -454,7 +475,7 @@ public class KnowledgeService {
       out.add(c);
       if (out.size() == topK) break;
     }
-    return out;
+    return new Retrieval(out, List.copyOf(skipped));
   }
 
   public static List<String> tokens(String text) {

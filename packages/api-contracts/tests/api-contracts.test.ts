@@ -496,6 +496,7 @@ describe("SSE event contracts", () => {
       "reasoning.delta",
       "tool.call",
       "reference.source",
+      "reference.skipped",
       "task.status",
       "report",
       "complete",

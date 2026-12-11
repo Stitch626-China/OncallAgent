@@ -3736,6 +3736,27 @@
             "bearerAuth": []
           }
         ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful response",
@@ -6240,8 +6261,7 @@
           "resultPayload",
           "createdAt",
           "updatedAt",
-          "completedAt",
-          "reports"
+          "completedAt"
         ],
         "properties": {
           "id": {
@@ -6292,7 +6312,9 @@
       "AiopsDiagnosticHistoryResponse": {
         "type": "object",
         "required": [
-          "items"
+          "items",
+          "hasMore",
+          "nextOffset"
         ],
         "properties": {
           "items": {
@@ -6300,6 +6322,15 @@
             "items": {
               "$ref": "#/components/schemas/AiopsDiagnosticResponse"
             }
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextOffset": {
+            "type": [
+              "integer",
+              "null"
+            ]
           }
         }
       },

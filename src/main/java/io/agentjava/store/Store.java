@@ -99,6 +99,38 @@ public class Store {
     return rows.stream().map(r -> decode((String) r.get("data"))).toList();
   }
 
+  public List<Map<String, Object>> page(
+      String kind, String owner, String parent, String timeField, int limit, int offset) {
+    String order = timeField == null ? "updated_at" : "julianday(json_extract(data, ?))";
+    var args = new ArrayList<Object>(List.of(kind, owner));
+    String sql =
+        "SELECT data FROM resources WHERE kind=? AND owner=?"
+            + (parent == null ? "" : " AND parent=?")
+            + " ORDER BY " + order + " DESC,id LIMIT ? OFFSET ?";
+    if (parent != null) args.add(parent);
+    if (timeField != null) args.add(timeField);
+    args.add(Math.max(1, limit));
+    args.add(Math.max(0, offset));
+    return db.queryForList(sql, args.toArray()).stream()
+        .map(r -> decode((String) r.get("data")))
+        .toList();
+  }
+
+  public Map<String, Map<String, Object>> getMany(
+      String kind, String owner, Collection<String> ids) {
+    if (ids.isEmpty()) return Map.of();
+    String marks = String.join(",", Collections.nCopies(ids.size(), "?"));
+    var args = new ArrayList<Object>(List.of(kind, owner));
+    args.addAll(ids);
+    var out = new LinkedHashMap<String, Map<String, Object>>();
+    for (var row :
+        db.queryForList(
+            "SELECT id,data FROM resources WHERE kind=? AND owner=? AND id IN (" + marks + ")",
+            args.toArray()))
+      out.put(str(row.get("id")), decode(str(row.get("data"))));
+    return out;
+  }
+
   public void delete(String kind, String owner, String id) {
     get(kind, owner, id);
     db.update("DELETE FROM resources WHERE kind=? AND owner=? AND id=?", kind, owner, id);

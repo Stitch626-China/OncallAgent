@@ -305,11 +305,22 @@ public class ChatService {
                   "required",
                   List.of("query")),
               args -> {
-                var refs = knowledge.retrieve(owner, args);
+                var retrieval = knowledge.retrieveWithSkipped(owner, args);
+                var refs = retrieval.references();
                 for (var ref : refs) {
                   citations.add(ref);
                   emit.emit(Protocol.event("chat", "reference.source", obj("reference", ref)));
                 }
+                if (!retrieval.skippedDocumentIds().isEmpty())
+                  emit.emit(
+                      Protocol.event(
+                          "chat",
+                          "reference.skipped",
+                          obj(
+                              "documentIds",
+                              retrieval.skippedDocumentIds(),
+                              "count",
+                              retrieval.skippedDocumentIds().size())));
                 return encode(
                     obj(
                         "query",
@@ -319,7 +330,9 @@ public class ChatService {
                         "results",
                         refs,
                         "citations",
-                        refs));
+                        refs,
+                        "skippedDocumentIds",
+                        retrieval.skippedDocumentIds()));
               },
               toolEmit));
       tools.registerAgentTool(

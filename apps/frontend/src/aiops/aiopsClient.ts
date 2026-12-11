@@ -20,7 +20,10 @@ export interface AiopsClient {
   getEvidenceChain(diagnosticId: string): Promise<AiopsDiagnosticEvidenceChain>;
   listActiveAlerts(): Promise<ActiveAlertListResponse>;
   listDiagnosticCases(): Promise<AiopsDiagnosticCaseListResponse>;
-  listDiagnostics(): Promise<AiopsDiagnosticHistoryResponse>;
+  listDiagnostics(options?: {
+    readonly limit?: number;
+    readonly offset?: number;
+  }): Promise<AiopsDiagnosticHistoryResponse>;
   streamDiagnostic(diagnosticId: string): AsyncIterable<SseEvent>;
 }
 
@@ -51,7 +54,15 @@ export function createAiopsClient(options: CreateAiopsClientOptions = {}): Aiops
       api.request<AiopsDiagnosticEvidenceChain>(`/aiops/diagnostics/${diagnosticId}/evidence-chain`),
     listActiveAlerts: () => api.request<ActiveAlertListResponse>("/aiops/alerts/active"),
     listDiagnosticCases: () => api.request<AiopsDiagnosticCaseListResponse>("/aiops/diagnostic-cases"),
-    listDiagnostics: () => api.request<AiopsDiagnosticHistoryResponse>("/aiops/diagnostics"),
+    listDiagnostics: (options = {}) => {
+      const params = new URLSearchParams();
+      if (options.limit !== undefined) params.set("limit", String(options.limit));
+      if (options.offset !== undefined) params.set("offset", String(options.offset));
+      const query = params.toString();
+      return api.request<AiopsDiagnosticHistoryResponse>(
+        `/aiops/diagnostics${query.length > 0 ? `?${query}` : ""}`
+      );
+    },
     streamDiagnostic: (diagnosticId) => sse.stream(`/aiops/diagnostics/${diagnosticId}:stream`, { method: "POST" })
   };
 }

@@ -106,7 +106,7 @@ function openCaseDocument(documentId: string): void {
           @diagnose="diagnoseAlert"
           @refresh="run(aiops.refreshActiveAlerts)"
         />
-        <AiopsHistory v-show="sourceTab === 'history'" :active-diagnostic-id="aiops.activeDiagnosticId" :tasks="aiops.history" @select="selectDiagnostic" />
+        <AiopsHistory v-show="sourceTab === 'history'" :active-diagnostic-id="aiops.activeDiagnosticId" :has-more="aiops.historyHasMore" :is-loading-more="aiops.isLoadingMoreHistory" :tasks="aiops.history" @load-more="run(aiops.loadMoreHistory)" @select="selectDiagnostic" />
       </aside>
 
       <main class="aiops-view__center" aria-label="实时诊断">

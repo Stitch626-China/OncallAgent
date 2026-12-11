@@ -21,7 +21,7 @@ export interface AiopsDiagnosticSummary {
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly completedAt: string | null;
-  readonly reports: readonly AiopsDiagnosticReport[];
+  readonly reports?: readonly AiopsDiagnosticReport[];
   readonly backgroundJob?: BackgroundJob;
 }
 
@@ -104,6 +104,8 @@ export interface AiopsGraphCheckpoint {
 
 export interface AiopsDiagnosticHistoryResponse {
   readonly items: readonly AiopsDiagnosticSummary[];
+  readonly hasMore: boolean;
+  readonly nextOffset: number | null;
 }
 
 export interface AiopsDiagnosticCase {

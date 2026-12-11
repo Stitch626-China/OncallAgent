@@ -5,8 +5,13 @@ import type { AiopsDiagnosticSummary } from "@agent-java/api-contracts";
 
 import AsyncStatusBadge from "./AsyncStatusBadge.vue";
 
-defineEmits<{ select: [diagnosticId: string] }>();
-defineProps<{ readonly activeDiagnosticId: string | null; readonly tasks: readonly AiopsDiagnosticSummary[] }>();
+defineEmits<{ select: [diagnosticId: string]; "load-more": [] }>();
+defineProps<{
+  readonly activeDiagnosticId: string | null;
+  readonly tasks: readonly AiopsDiagnosticSummary[];
+  readonly hasMore?: boolean;
+  readonly isLoadingMore?: boolean;
+}>();
 
 function taskDate(value: string): string {
   return new Intl.DateTimeFormat("zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(value));
@@ -20,6 +25,7 @@ function taskDate(value: string): string {
     <ul v-else>
       <li v-for="task in tasks" :key="task.id"><button type="button" :aria-current="task.id === activeDiagnosticId ? 'page' : undefined" :class="{ 'aiops-history__task--active': task.id === activeDiagnosticId }" @click="$emit('select', task.id)"><span><strong>{{ task.query }}</strong><small>{{ taskDate(task.updatedAt) }}</small></span><AsyncStatusBadge :status="task.status" compact /></button></li>
     </ul>
+    <button v-if="hasMore" type="button" class="aiops-history__more" :disabled="isLoadingMore" @click="$emit('load-more')">{{ isLoadingMore ? "加载中…" : "加载更多" }}</button>
   </aside>
 </template>
 
@@ -35,5 +41,7 @@ li button > span { display: grid; flex: 1; min-width: 0; }
 strong { font-size: var(--text-body); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 small { color: var(--text-tertiary); font-size: var(--text-small); margin-top: 0.2rem; }
 .aiops-history__task--active { background: var(--surface-selected); border-left-color: var(--accent); color: var(--text-primary); }
+.aiops-history__more { color: var(--accent-strong); font-size: var(--text-small); margin: 0 0.85rem 0.7rem; padding: 0.4rem 0; text-align: left; width: calc(100% - 1.7rem); }
+.aiops-history__more:disabled { color: var(--text-tertiary); }
 @media (max-width: 860px) { .aiops-history { border-bottom: 1px solid var(--line); max-height: 14rem; overflow-y: auto; } }
 </style>

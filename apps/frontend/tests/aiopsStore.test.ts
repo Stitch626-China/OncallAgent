@@ -129,7 +129,7 @@ describe("AIOps store", () => {
     const older = task({ id: "old", updatedAt: "2026-07-10T00:00:00Z" });
     const newer = task({ id: "new", updatedAt: "2026-07-11T08:00:00+08:00" });
     const client = fakeClient();
-    client.listDiagnostics = async () => ({ items: [older, newer] });
+    client.listDiagnostics = async () => ({ items: [older, newer], hasMore: false, nextOffset: null });
     client.getEvidenceChain = async () => ({ ...chain(), task: older });
     setAiopsClientFactoryForTests(() => client);
     setActivePinia(createPinia());
@@ -185,6 +185,26 @@ describe("AIOps store", () => {
     expect(store.errorMessage).toBe("服务暂时不可用，请稍后重试。");
     expect(store.liveEvents).toEqual([failed]);
   });
+
+  it("loads the next history page and de-duplicates overlapping items", async () => {
+    const older = task({ id: "older", updatedAt: "2026-07-10T00:00:00Z" });
+    const newer = task({ id: "newer", updatedAt: "2026-07-11T00:00:00Z" });
+    const client = fakeClient();
+    client.listDiagnostics = async (options = {}) =>
+      (options.offset ?? 0) === 0
+        ? { items: [newer], hasMore: true, nextOffset: 1 }
+        : { items: [older, newer], hasMore: false, nextOffset: null };
+    setAiopsClientFactoryForTests(() => client);
+    setActivePinia(createPinia());
+    const store = useAiopsStore();
+
+    await store.initialize();
+    expect(store.historyHasMore).toBe(true);
+    await store.loadMoreHistory();
+
+    expect(store.history.map((item) => item.id)).toEqual(["newer", "older"]);
+    expect(store.historyHasMore).toBe(false);
+  });
 });
 
 function fakeClient(options: { readonly streamed?: readonly SseEvent[] } = {}): AiopsClient {
@@ -193,7 +213,7 @@ function fakeClient(options: { readonly streamed?: readonly SseEvent[] } = {}): 
     getEvidenceChain: async () => chain(),
     listActiveAlerts: async () => ({ items: [] }),
     listDiagnosticCases: async () => ({ items: [] }),
-    listDiagnostics: async () => ({ items: [task()] }),
+    listDiagnostics: async () => ({ items: [task()], hasMore: false, nextOffset: null }),
     streamDiagnostic: async function* (): AsyncIterable<SseEvent> {
       for (const event of options.streamed ?? events) yield event;
     }

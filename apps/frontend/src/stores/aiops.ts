@@ -16,6 +16,7 @@ import { useFeedbackStore } from "./feedback";
 import { toUserFacingError } from "../ui/userFacingError";
 
 let clientFactory: () => AiopsClient = createAiopsClient;
+const HISTORY_PAGE_SIZE = 50;
 
 export function setAiopsClientFactoryForTests(factory: (() => AiopsClient) | null): void {
   clientFactory = factory ?? createAiopsClient;
@@ -35,6 +36,9 @@ export const useAiopsStore = defineStore("aiops", () => {
   const isLoading = ref(false);
   const isRunning = ref(false);
   const errorMessage = ref<string | null>(null);
+  const historyHasMore = ref(false);
+  const historyNextOffset = ref<number | null>(null);
+  const isLoadingMoreHistory = ref(false);
 
   function reportError(error: unknown): void {
     const message = toUserFacingError(error);
@@ -52,7 +56,34 @@ export const useAiopsStore = defineStore("aiops", () => {
   }
 
   async function reloadHistory(): Promise<void> {
-    history.value = sortHistory((await client.listDiagnostics()).items);
+    const response = await client.listDiagnostics({ limit: HISTORY_PAGE_SIZE, offset: 0 });
+    history.value = sortHistory(response.items);
+    historyHasMore.value = response.hasMore;
+    historyNextOffset.value = response.nextOffset;
+  }
+
+  async function loadMoreHistory(): Promise<void> {
+    if (!historyHasMore.value || historyNextOffset.value === null || isLoadingMoreHistory.value)
+      return;
+    isLoadingMoreHistory.value = true;
+    try {
+      const response = await client.listDiagnostics({
+        limit: HISTORY_PAGE_SIZE,
+        offset: historyNextOffset.value
+      });
+      const known = new Set(history.value.map((item) => item.id));
+      history.value = sortHistory([
+        ...history.value,
+        ...response.items.filter((item) => !known.has(item.id))
+      ]);
+      historyHasMore.value = response.hasMore;
+      historyNextOffset.value = response.nextOffset;
+    } catch (error) {
+      reportError(error);
+      throw error;
+    } finally {
+      isLoadingMoreHistory.value = false;
+    }
   }
 
   async function reloadActiveAlerts(): Promise<void> {
@@ -93,6 +124,9 @@ export const useAiopsStore = defineStore("aiops", () => {
     isLoading.value = false;
     isRunning.value = false;
     errorMessage.value = null;
+    historyHasMore.value = false;
+    historyNextOffset.value = null;
+    isLoadingMoreHistory.value = false;
   }
 
   async function runDiagnostic(
@@ -160,7 +194,10 @@ export const useAiopsStore = defineStore("aiops", () => {
     errorMessage,
     evidenceChain,
     history,
+    historyHasMore,
+    historyNextOffset,
     isLoading,
+    isLoadingMoreHistory,
     isRunning,
     liveEvents,
     initialize: async (): Promise<void> => {
@@ -192,6 +229,7 @@ export const useAiopsStore = defineStore("aiops", () => {
       }
     },
     diagnoseAlert,
+    loadMoreHistory,
     refreshActiveAlerts: reloadActiveAlerts,
     refreshDiagnosticCases: reloadDiagnosticCases,
     runDiagnostic,

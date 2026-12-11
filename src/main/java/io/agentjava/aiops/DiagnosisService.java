@@ -82,11 +82,13 @@ public class DiagnosisService {
     return t;
   }
 
-  public List<Map<String, Object>> list(String owner) {
-    return store.list("diagnostic", owner, "").stream()
-        .sorted(Comparator.comparing((Map<String, Object> t) -> java.time.Instant.parse(s(t, "updatedAt")))
-            .reversed().thenComparing(t -> s(t, "id")))
-        .map(t -> get(owner, s(t, "id"))).toList();
+  public Map<String, Object> list(String owner, int limit, int offset) {
+    int size = Math.max(1, Math.min(200, limit)), start = Math.max(0, offset);
+    var rows = store.page("diagnostic", owner, "", "$.updatedAt", size + 1, start);
+    boolean hasMore = rows.size() > size;
+    var items = hasMore ? rows.subList(0, size) : rows;
+    return obj(
+        "items", items, "hasMore", hasMore, "nextOffset", hasMore ? start + items.size() : null);
   }
 
   public Map<String, Object> chain(String owner, String id) {
@@ -338,7 +340,8 @@ public class DiagnosisService {
     }
     if (store.list("step", owner, task).stream()
         .noneMatch(step -> s(step, "phase").equals("knowledge"))) {
-      var refs = knowledge.retrieve(owner, s(t, "query"));
+      var retrieval = knowledge.retrieveWithSkipped(owner, obj("query", s(t, "query")));
+      var refs = retrieval.references();
       String stepId = id("step"), auditId = id("tool");
       store.put(
           "step",
@@ -356,7 +359,13 @@ public class DiagnosisService {
               "status",
               "succeeded",
               "payload",
-              obj("tool", "knowledge_retrieval", "results", refs.size()),
+              obj(
+                  "tool",
+                  "knowledge_retrieval",
+                  "results",
+                  refs.size(),
+                  "skippedDocumentIds",
+                  retrieval.skippedDocumentIds()),
               "createdAt",
               now()));
       store.put(
@@ -377,7 +386,12 @@ public class DiagnosisService {
               "arguments",
               obj("query", t.get("query")),
               "resultSummary",
-              "SOP检索返回 " + refs.size() + " 条真实来源",
+              "SOP检索返回 "
+                  + refs.size()
+                  + " 条真实来源"
+                  + (retrieval.skippedDocumentIds().isEmpty()
+                      ? ""
+                      : "，跳过 " + retrieval.skippedDocumentIds().size() + " 个已删除文档"),
               "startedAt",
               now(),
               "completedAt",

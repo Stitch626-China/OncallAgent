@@ -323,6 +323,12 @@ export const useChatStore = defineStore("chat", () => {
           if (event.type === "reference.source") {
             references.value = uniqueReferences([...references.value, event.reference]);
           }
+          if (event.type === "reference.skipped") {
+            useFeedbackStore().show(
+              "info",
+              `有 ${event.count} 个知识文档已被删除，已跳过这些来源。`
+            );
+          }
           if (event.type === "tool.call") {
             updateLiveToolCall(event.toolCall, liveToolCalls);
           }

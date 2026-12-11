@@ -755,6 +755,18 @@ export const OPENAPI_CONTRACT = {
         summary: "List AIOps diagnostic history",
         tags: ["aiops"],
         security: bearerSecurity,
+        parameters: [
+          {
+            name: "limit",
+            in: "query",
+            schema: { type: "integer", minimum: 1, maximum: 200, default: 50 }
+          },
+          {
+            name: "offset",
+            in: "query",
+            schema: { type: "integer", minimum: 0, default: 0 }
+          }
+        ],
         responses: {
           "200": okResponse("#/components/schemas/AiopsDiagnosticHistoryResponse"),
           ...protectedErrorResponses
@@ -1792,8 +1804,7 @@ export const OPENAPI_CONTRACT = {
           "resultPayload",
           "createdAt",
           "updatedAt",
-          "completedAt",
-          "reports"
+          "completedAt"
         ],
         properties: {
           id: { type: "string" },
@@ -1813,12 +1824,14 @@ export const OPENAPI_CONTRACT = {
       },
       AiopsDiagnosticHistoryResponse: {
         type: "object",
-        required: ["items"],
+        required: ["items", "hasMore", "nextOffset"],
         properties: {
           items: {
             type: "array",
             items: { $ref: "#/components/schemas/AiopsDiagnosticResponse" }
-          }
+          },
+          hasMore: { type: "boolean" },
+          nextOffset: { type: ["integer", "null"] }
         }
       },
       AiopsDiagnosticCase: {

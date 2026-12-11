@@ -452,7 +452,10 @@ public class ApiController {
               return;
             }
             if (method.equals("GET")) {
-              ok(req, res, obj("items", diagnosis.list(owner)));
+              ok(
+                  req,
+                  res,
+                  diagnosis.list(owner, intParam(req, "limit", 50), intParam(req, "offset", 0)));
               return;
             }
           }
@@ -662,6 +665,15 @@ public class ApiController {
         deps.put(name, obj("ok", false, "error", "依赖检查超时", "latencyMs", 25000));
       }
     return deps;
+  }
+
+  private static int intParam(HttpServletRequest req, String name, int fallback) {
+    try {
+      String value = req.getParameter(name);
+      return value == null || value.isBlank() ? fallback : Integer.parseInt(value);
+    } catch (NumberFormatException e) {
+      throw new ApiException("VALIDATION_INVALID_ARGUMENT");
+    }
   }
 
   private static Map<String, Object> body(HttpServletRequest req) throws IOException {

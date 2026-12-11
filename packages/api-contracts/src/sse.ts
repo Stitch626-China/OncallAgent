@@ -5,6 +5,7 @@ export const SSE_EVENT_TYPES = [
   "reasoning.delta",
   "tool.call",
   "reference.source",
+  "reference.skipped",
   "task.status",
   "report",
   "complete",
@@ -65,6 +66,11 @@ export interface ReferenceSourceSseEvent extends SseEventBase<"reference.source"
   };
 }
 
+export interface ReferenceSkippedSseEvent extends SseEventBase<"reference.skipped"> {
+  readonly documentIds: readonly string[];
+  readonly count: number;
+}
+
 export interface TaskStatusSseEvent extends SseEventBase<"task.status"> {
   readonly task: {
     readonly id: string;
@@ -96,6 +102,7 @@ export type SseEvent =
   | ReasoningDeltaSseEvent
   | ToolCallSseEvent
   | ReferenceSourceSseEvent
+  | ReferenceSkippedSseEvent
   | TaskStatusSseEvent
   | ReportSseEvent
   | CompleteSseEvent

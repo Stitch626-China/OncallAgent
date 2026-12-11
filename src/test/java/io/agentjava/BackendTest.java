@@ -942,7 +942,9 @@ class BackendTest {
       assertEquals(oldTime, s(restored.get(alice, oldId), "completedAt"));
       assertEquals(created, s(restored.get(alice, oldId), "createdAt"));
       assertEquals(recentTime, s(restored.get(alice, recentId), "updatedAt"));
-      assertEquals(List.of(recentId, oldId), restored.list(alice).stream().map(t -> s(t, "id")).toList());
+      assertEquals(
+          List.of(recentId, oldId),
+          maps(restored.list(alice, 50, 0).get("items")).stream().map(t -> s(t, "id")).toList());
     }
   }
 
@@ -1152,5 +1154,75 @@ class BackendTest {
     verify(model, times(1)).answer("仅回复OK", "健康检查");
     mvc.perform(get("/config/check")).andExpect(status().isOk());
     verify(model, times(2)).answer("仅回复OK", "健康检查");
+  }
+
+  @Test
+  void diagnosisHistoryPaginatesWithoutReportPayloads() throws Exception {
+    for (int i = 1; i <= 3; i++)
+      store.put(
+          "diagnostic",
+          alice,
+          "",
+          obj(
+              "id", "diag_page_" + i,
+              "ownerUserId", alice,
+              "query", "分页任务" + i,
+              "status", "accepted",
+              "createdAt", "2026-10-0" + i + "T00:00:00Z",
+              "updatedAt", "2026-10-0" + i + "T00:00:00Z",
+              "completedAt", null));
+    mvc.perform(
+            get("/aiops/diagnostics?limit=2&offset=0")
+                .header("Authorization", "Bearer " + token))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.items.length()").value(2))
+        .andExpect(jsonPath("$.data.items[0].id").value("diag_page_3"))
+        .andExpect(jsonPath("$.data.items[1].id").value("diag_page_2"))
+        .andExpect(jsonPath("$.data.hasMore").value(true))
+        .andExpect(jsonPath("$.data.nextOffset").value(2))
+        .andExpect(jsonPath("$.data.items[0].reports").doesNotExist());
+    mvc.perform(
+            get("/aiops/diagnostics?limit=2&offset=2")
+                .header("Authorization", "Bearer " + token))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.items.length()").value(1))
+        .andExpect(jsonPath("$.data.items[0].id").value("diag_page_1"))
+        .andExpect(jsonPath("$.data.hasMore").value(false));
+  }
+
+  @Test
+  void retrievalSkipsDeletedDocumentsAndReportsThem() {
+    String kb = "kb_" + alice;
+    var uploaded =
+        knowledge.upload(
+            alice,
+            kb,
+            "deleted.md",
+            "text/markdown",
+            "Java 已删除证据".getBytes(java.nio.charset.StandardCharsets.UTF_8),
+            obj("strategy", "paragraph"),
+            false,
+            obj());
+    String doc = s(map(uploaded.get("document")), "id");
+    var indexed = knowledge.get(alice, kb, doc);
+    indexed.put("indexStatus", "indexed");
+    store.put("document", alice, kb, indexed);
+    store.db.update(
+        "INSERT INTO knowledge_chunks VALUES(?,?,?,?,?,?,?)",
+        "chunk-deleted",
+        alice,
+        kb,
+        doc,
+        "Java 已删除证据",
+        "deleted.md",
+        "{}");
+    indexed.put("status", "deleted");
+    store.put("document", alice, kb, indexed);
+    doReturn(List.of(Collections.nCopies(1024, 0.1f))).when(model).embeddings(anyList());
+    when(vector.search(eq(alice), eq(kb), anyList()))
+        .thenReturn(List.of(obj("id", "chunk-deleted", "score", 0.8)));
+    var result = knowledge.retrieveWithSkipped(alice, obj("query", "Java"));
+    assertTrue(result.references().isEmpty());
+    assertEquals(List.of(doc), result.skippedDocumentIds());
   }
 }
