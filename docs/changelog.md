@@ -11,6 +11,20 @@
 
 ## 2026-12-11
 
+### SSE 心跳与诊断轮询优化 `ca1b29f`
+
+- 聊天与诊断 SSE 建连后立即发送 `connected` 注释帧，空闲每 15 秒发送 `ping` 注释帧，避免规划或模型长调用期间中间层空闲断流，并让服务端尽快发现断连。
+- 诊断事件回放轮询从 200ms 放宽到 500ms，降低每个连接的 SQLite 查询频率；`Last-Event-ID` 与终态退出逻辑不变。
+- 影响：仅 SSE 传输层，无接口契约变化；前端解析器忽略注释帧，无需改动。
+- 验证入口：`mvn -q test`、`npm run frontend:test`。
+
+### 按用户手动清理任务事件 `ca1b29f`
+
+- 新增 `POST /maintenance/events:cleanup`，默认 dry-run，`confirm=true` 才删除；仅清理当前 Bearer 用户已结束且 `completed_at` 早于截止时间的事件回放副本。
+- 只删除 `background_job_events`，不删除 `background_jobs`、诊断历史、报告或证据链；`olderThanDays` 取值 1–3650。
+- 影响：OpenAPI 与 `packages/api-contracts` 新增类型；运维说明见[运维与监控](/operations-and-monitoring)。
+- 验证入口：`mvn -q test`（owner 隔离、dry-run、保留近期/运行中/他人事件）、`npm run contracts:test`。
+
 ### 文档治理：README 精简与项目契约 `9a01390`
 
 - README 从 440 行精简为概览、文档导航、功能表、快速开始、检查构建与目录结构；配置、运维、清理、联调与常见问题下沉到现有 docs。
