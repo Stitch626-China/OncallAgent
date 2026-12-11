@@ -390,6 +390,18 @@ public class ApiController {
                     if (s(b, "content").isBlank())
                       throw new ApiException("VALIDATION_MISSING_FIELD");
                     var emit = Protocol.stream(res);
+                    var beat =
+                        sseHeartbeat.scheduleWithFixedDelay(
+                            () -> {
+                              try {
+                                Protocol.comment(res, "ping");
+                              } catch (Exception ignored) {
+                                /* 连接已断开时由主流程收尾 */
+                              }
+                            },
+                            15,
+                            15,
+                            TimeUnit.SECONDS);
                     try {
                       chat.stream(owner, session, s(b, "content"), map(b.get("metadata")), emit);
                     } catch (Exception e) {
@@ -403,6 +415,8 @@ public class ApiController {
                                       e instanceof ApiException a
                                           ? a.code
                                           : "SYSTEM_UNAVAILABLE"))));
+                    } finally {
+                      beat.cancel(false);
                     }
                     return;
                   }
@@ -475,6 +489,7 @@ public class ApiController {
                 diagnosis.get(owner, task);
                 var job = jobs.resource(owner, task);
                 var emit = Protocol.stream(res);
+                long lastWrite = System.currentTimeMillis();
                 int after = 0;
                 String last = req.getHeader("Last-Event-ID");
                 if (last != null && last.startsWith(s(job, "id") + ":"))
@@ -486,6 +501,7 @@ public class ApiController {
                   var ev = jobs.events(owner, s(job, "id"), after);
                   for (var e : ev) {
                     emit.emit(e);
+                    lastWrite = System.currentTimeMillis();
                     after = Integer.parseInt(s(e, "id").substring(s(e, "id").lastIndexOf(':') + 1));
                     if (Set.of("complete", "error").contains(s(e, "type"))) return;
                   }
@@ -501,8 +517,12 @@ public class ApiController {
                                 : obj("error", Protocol.error("SYSTEM_UNAVAILABLE"))));
                     return;
                   }
+                  if (System.currentTimeMillis() - lastWrite >= 15_000) {
+                    Protocol.comment(res, "ping");
+                    lastWrite = System.currentTimeMillis();
+                  }
                   try {
-                    Thread.sleep(200);
+                    Thread.sleep(500);
                   } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     return;
@@ -550,6 +570,15 @@ public class ApiController {
           }
         }
       }
+      if (op.equals("POST /maintenance/events:cleanup")) {
+        var b = body(req);
+        ok(
+            req,
+            res,
+            jobs.cleanupEvents(
+                owner, n(b.get("olderThanDays")), !Boolean.TRUE.equals(b.get("confirm"))));
+        return;
+      }
       throw new ApiException("BUSINESS_NOT_FOUND");
     } catch (ApiException e) {
       if (!res.isCommitted()) Protocol.failure(req, res, e.code);
@@ -571,6 +600,15 @@ public class ApiController {
             return thread;
           });
 
+  private final ScheduledExecutorService sseHeartbeat =
+      Executors.newScheduledThreadPool(
+          2,
+          operation -> {
+            Thread thread = new Thread(operation, "sse-heartbeat");
+            thread.setDaemon(true);
+            return thread;
+          });
+
   private volatile Map<String, Object> readyCache;
   private volatile long readyCacheAt;
   private final Object readyLock = new Object();
@@ -578,6 +616,7 @@ public class ApiController {
   @jakarta.annotation.PreDestroy
   public void stopDependencyChecks() {
     dependencyExecutor.shutdownNow();
+    sseHeartbeat.shutdownNow();
   }
 
   private Map<String, Object> readyDependencies() {

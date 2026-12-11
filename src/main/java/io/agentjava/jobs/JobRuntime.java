@@ -132,6 +132,56 @@ public class JobRuntime {
         .toList();
   }
 
+  /**
+   * 仅手动清理当前用户终态任务的事件副本；任务行、证据链和其他业务表保持不变。
+   *
+   * @param dryRun true 只统计不删除
+   */
+  public Map<String, Object> cleanupEvents(String owner, int olderThanDays, boolean dryRun) {
+    if (olderThanDays < 1 || olderThanDays > 3650)
+      throw new ApiException("VALIDATION_INVALID_ARGUMENT");
+    Instant cutoff = Instant.now().minus(Duration.ofDays(olderThanDays));
+    var ids =
+        store
+            .db
+            .queryForList(
+                "SELECT id,completed_at FROM background_jobs WHERE owner=? AND"
+                    + " status IN ('succeeded','failed','cancelled') AND completed_at IS NOT NULL",
+                owner)
+            .stream()
+            .filter(r -> Instant.parse(str(r.get("completed_at"))).isBefore(cutoff))
+            .map(r -> str(r.get("id")))
+            .toList();
+    long events = 0, bytes = 0;
+    for (int i = 0; i < ids.size(); i += 500) {
+      var chunk = ids.subList(i, Math.min(ids.size(), i + 500));
+      String in = String.join(",", Collections.nCopies(chunk.size(), "?"));
+      var row =
+          store.db.queryForMap(
+              "SELECT COUNT(*) AS events, COALESCE(SUM(length(CAST(data AS BLOB))),0) AS bytes"
+                  + " FROM background_job_events WHERE job_id IN ("
+                  + in
+                  + ")",
+              chunk.toArray());
+      events += ((Number) row.get("events")).longValue();
+      bytes += ((Number) row.get("bytes")).longValue();
+      if (!dryRun)
+        store.db.update(
+            "DELETE FROM background_job_events WHERE job_id IN (" + in + ")", chunk.toArray());
+    }
+    return obj(
+        "cutoff",
+        cutoff.toString(),
+        "matchedJobs",
+        ids.size(),
+        "matchedEvents",
+        events,
+        "estimatedBytes",
+        bytes,
+        "deleted",
+        !dryRun);
+  }
+
   public synchronized Map<String, Object> cancel(String owner, String id) {
     var j = get(owner, id);
     if (Set.of("succeeded", "failed", "cancelled").contains(s(j, "status")))

@@ -18,6 +18,7 @@ export * from "./documents";
 export * from "./errors";
 export * from "./feedback";
 export * from "./indexing";
+export * from "./maintenance";
 export * from "./mcp";
 export * from "./openapi";
 export * from "./protected-data";

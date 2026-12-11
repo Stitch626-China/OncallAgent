@@ -854,6 +854,22 @@ export const OPENAPI_CONTRACT = {
           ...protectedErrorResponses
         }
       }
+    },
+    "/maintenance/events:cleanup": {
+      post: {
+        operationId: "cleanupJobEvents",
+        summary: "Delete the current user's terminal job events older than a cutoff",
+        tags: ["maintenance"],
+        security: bearerSecurity,
+        requestBody: {
+          required: true,
+          content: jsonContent("#/components/schemas/CleanupJobEventsRequest")
+        },
+        responses: {
+          "200": okResponse("#/components/schemas/CleanupJobEventsResponse"),
+          ...protectedErrorResponses
+        }
+      }
     }
   },
   components: {
@@ -2131,6 +2147,25 @@ export const OPENAPI_CONTRACT = {
         type: "object",
         properties: {
           error: { $ref: "#/components/schemas/ApiErrorMessage" }
+        }
+      },
+      CleanupJobEventsRequest: {
+        type: "object",
+        required: ["olderThanDays"],
+        properties: {
+          olderThanDays: { type: "integer", minimum: 1, maximum: 3650 },
+          confirm: { type: "boolean" }
+        }
+      },
+      CleanupJobEventsResponse: {
+        type: "object",
+        required: ["cutoff", "matchedJobs", "matchedEvents", "estimatedBytes", "deleted"],
+        properties: {
+          cutoff: { type: "string" },
+          matchedJobs: { type: "integer", minimum: 0 },
+          matchedEvents: { type: "integer", minimum: 0 },
+          estimatedBytes: { type: "integer", minimum: 0 },
+          deleted: { type: "boolean" }
         }
       }
     }

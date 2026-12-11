@@ -90,6 +90,7 @@ public final class Protocol {
     res.setContentType("text/event-stream;charset=UTF-8");
     res.setHeader("Cache-Control", "no-cache");
     res.setHeader("X-Accel-Buffering", "no");
+    comment(res, "connected");
     return event -> {
       synchronized (res) {
         try {
@@ -109,5 +110,19 @@ public final class Protocol {
         }
       }
     };
+  }
+
+  /** SSE 注释帧：不产生业务事件，用于建连确认与空闲保活。 */
+  public static void comment(HttpServletResponse res, String text) {
+    synchronized (res) {
+      try {
+        var writer = res.getWriter();
+        writer.write(": " + text + "\n\n");
+        writer.flush();
+        if (writer.checkError()) throw new IllegalStateException("SSE 连接已断开");
+      } catch (IOException e) {
+        throw new IllegalStateException(e);
+      }
+    }
   }
 }

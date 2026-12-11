@@ -4287,6 +4287,92 @@
           }
         }
       }
+    },
+    "/maintenance/events:cleanup": {
+      "post": {
+        "operationId": "cleanupJobEvents",
+        "summary": "Delete the current user's terminal job events older than a cutoff",
+        "tags": [
+          "maintenance"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CleanupJobEventsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CleanupJobEventsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request parameters are invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "You do not have permission to access this resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The requested operation conflicts with the current resource state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The system could not complete the request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -7230,6 +7316,52 @@
         "properties": {
           "error": {
             "$ref": "#/components/schemas/ApiErrorMessage"
+          }
+        }
+      },
+      "CleanupJobEventsRequest": {
+        "type": "object",
+        "required": [
+          "olderThanDays"
+        ],
+        "properties": {
+          "olderThanDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3650
+          },
+          "confirm": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CleanupJobEventsResponse": {
+        "type": "object",
+        "required": [
+          "cutoff",
+          "matchedJobs",
+          "matchedEvents",
+          "estimatedBytes",
+          "deleted"
+        ],
+        "properties": {
+          "cutoff": {
+            "type": "string"
+          },
+          "matchedJobs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "matchedEvents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "estimatedBytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "deleted": {
+            "type": "boolean"
           }
         }
       }

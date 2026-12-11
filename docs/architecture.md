@@ -25,7 +25,7 @@ flowchart LR
 
 诊断使用AgentScope模型在规划、再规划、报告阶段推理，Java领域状态机执行真实MCP工具。每个phase保存SQLite检查点，重试/重启恢复plan、next、replans、executed。用户中断不会因SSE关闭而删除任务。只读诊断拒绝上传、删除、修改等工具。
 
-任务使用独立后台线程池与SQLite队列，领取时CAS更新，运行心跳延长租约。重启回收过期租约；失败有界重试，取消中断执行，事件持久化并支持Last-Event-ID重放。
+任务使用独立后台线程池与SQLite队列，领取时CAS更新，运行心跳延长租约。重启回收过期租约；失败有界重试，取消中断执行，事件持久化并支持Last-Event-ID重放。SSE 建连发送 connected 注释帧，空闲每 15 秒发送 ping 注释帧；诊断事件流每 500ms 轮询一次任务事件。
 
 成功诊断生成报告和report-evidence关联，随后独立持久case任务生成结构化案例并调度索引。案例id与task绑定，生成与重试保持幂等；失败诊断不生成案例。引用和反馈均按user过滤。
 
