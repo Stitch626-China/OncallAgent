@@ -14,7 +14,6 @@
 | 高 | 文档生成链路回归防护 | include 曾静默失效（页面只有标题）；已修复并加断言，CI 已接入 |
 | 高 | 多能力设计记录标题 | 标题取首个 delta 规格的首条需求名，p28 页面显示“诊断历史归档过滤”而非变更主题 |
 | 中 | OpenSpec 中文使用说明 | 已新增 `docs/openspec-workflow.md`，后续需随流程变化同步 |
-| 低 | 仓库卫生 | 根目录仍有未跟踪个人笔记与临时 HTML |
 
 ## 1. DiagnosisService 拆分
 
@@ -116,13 +115,3 @@
 
 - 新增 `docs/openspec-workflow.md`，解释 capability / change / delta / archive 等英文标识，并给出中文标注的日常命令。
 - 仍待办：流程变化时同步维护。
-
-## 9. 仓库卫生
-
-**确认存在**
-
-- 根目录存在未跟踪的 `agent-java-rewrite-and-sqlite-notes-2026-11-03.md`、`architecture-overview.html` 与 `vector-database-handbook.html`。
-
-**建议**
-
-- 移入个人目录或删除；若确需保留参考，放入 `docs/related-projects.md` 的链接，而不是仓库根目录。
