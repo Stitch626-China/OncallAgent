@@ -99,6 +99,16 @@ function toggleArchive(): void {
   );
 }
 
+function confirmDelete(diagnosticId: string): void {
+  if (!window.confirm("删除后该诊断将从历史、报告与案例入口移除，证据链仍永久保留。确定删除？")) return;
+  run(() => aiops.deleteDiagnostic(diagnosticId));
+}
+
+function deleteActive(): void {
+  const task = aiops.activeTask;
+  if (task !== null) confirmDelete(task.id);
+}
+
 function toggleShowArchived(): void {
   run(() => aiops.setShowArchived(!aiops.showArchived));
 }
@@ -106,7 +116,7 @@ function toggleShowArchived(): void {
 
 <template>
   <section class="aiops-view" :class="{ 'aiops-view--reading': reportExpanded }" aria-label="智能诊断工作区">
-    <header class="aiops-view__hero ui-page-heading"><div><h2>诊断中心</h2><p :title="activeTitle">{{ activeTitle }}</p></div><div class="aiops-view__hero-status"><span v-if="aiops.activeTask?.archivedAt" class="aiops-view__archived">已归档</span><button v-if="canArchive" type="button" class="aiops-view__archive" :disabled="aiops.isRunning" @click="toggleArchive">{{ archiveLabel }}</button><AsyncStatusBadge :status="activeStatus"  /></div></header>
+    <header class="aiops-view__hero ui-page-heading"><div><h2>诊断中心</h2><p :title="activeTitle">{{ activeTitle }}</p></div><div class="aiops-view__hero-status"><span v-if="aiops.activeTask?.archivedAt" class="aiops-view__archived">已归档</span><button v-if="canArchive" type="button" class="aiops-view__archive" :disabled="aiops.isRunning" @click="toggleArchive">{{ archiveLabel }}</button><button v-if="canArchive" type="button" class="aiops-view__delete" :disabled="aiops.isRunning" @click="deleteActive">删除诊断</button><AsyncStatusBadge :status="activeStatus"  /></div></header>
 
     <AppLoadingState v-if="aiops.isLoading && aiops.history.length === 0" label="正在加载诊断历史" />
     <AppErrorState v-else-if="aiops.errorMessage && aiops.history.length === 0" :can-retry="true" :message="aiops.errorMessage" @retry="run(aiops.initialize)" />
@@ -122,7 +132,7 @@ function toggleShowArchived(): void {
           @diagnose="diagnoseAlert"
           @refresh="run(aiops.refreshActiveAlerts)"
         />
-        <AiopsHistory v-show="sourceTab === 'history'" :active-diagnostic-id="aiops.activeDiagnosticId" :has-more="aiops.historyHasMore" :is-loading-more="aiops.isLoadingMoreHistory" :show-archived="aiops.showArchived" :tasks="aiops.history" @load-more="run(aiops.loadMoreHistory)" @select="selectDiagnostic" @toggle-archived="toggleShowArchived" />
+        <AiopsHistory v-show="sourceTab === 'history'" :active-diagnostic-id="aiops.activeDiagnosticId" :has-more="aiops.historyHasMore" :is-loading-more="aiops.isLoadingMoreHistory" :show-archived="aiops.showArchived" :tasks="aiops.history" @load-more="run(aiops.loadMoreHistory)" @select="selectDiagnostic" @toggle-archived="toggleShowArchived" @delete="confirmDelete" />
       </aside>
 
       <main class="aiops-view__center" aria-label="实时诊断">
@@ -158,6 +168,7 @@ function toggleShowArchived(): void {
 .aiops-view__hero { min-width: 0; }.aiops-view__hero > div:first-child { min-width: 0; }.aiops-view__hero p { max-width: 52rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.aiops-view__hero-status { align-items: center; display: flex; flex-shrink: 0; gap: 0.8rem; }
 .aiops-view__archived { color: var(--text-tertiary); font-size: var(--text-small); }
 .aiops-view__archive { color: var(--accent-strong); font-size: var(--text-small); padding: 0.3rem 0.5rem; }
+.aiops-view__delete { color: var(--danger); font-size: var(--text-small); padding: 0.3rem 0.5rem; }
 .aiops-view__console { display: grid; gap: 1rem; grid-template-columns: 16.5rem minmax(0, 1fr) 18.5rem; min-height: 0; overflow: hidden; }
 .aiops-view__left, .aiops-view__center, .aiops-view__right { background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-lg); min-height: 0; min-width: 0; overflow: hidden; }
 .aiops-view__left { overflow-y: auto; }.aiops-view__source-tabs { border-bottom: 1px solid var(--line); padding: 0.5rem 0.6rem 0; }.aiops-view__source-tabs button { flex: 1; justify-content: center; }

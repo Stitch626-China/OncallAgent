@@ -117,6 +117,10 @@
       {
         "text": "诊断历史归档过滤",
         "link": "/changes/archive/2026-12-13-p28-archive-aiops-diagnostics/"
+      },
+      {
+        "text": "诊断历史删除过滤",
+        "link": "/changes/archive/2026-12-13-p29-soft-delete-aiops-diagnostics/"
       }
     ]
   }

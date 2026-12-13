@@ -140,6 +140,22 @@ export const useAiopsStore = defineStore("aiops", () => {
     }
   }
 
+  async function deleteDiagnostic(diagnosticId: string): Promise<void> {
+    try {
+      await client.deleteDiagnostic(diagnosticId);
+      if (activeDiagnosticId.value === diagnosticId) {
+        activeDiagnosticId.value = null;
+        activeTask.value = null;
+        evidenceChain.value = null;
+        liveEvents.value = [];
+      }
+      await Promise.all([reloadHistory(), reloadDiagnosticCases()]);
+    } catch (error) {
+      reportError(error);
+      throw error;
+    }
+  }
+
   async function loadEvidenceChain(diagnosticId: string): Promise<void> {
     const chain = await client.getEvidenceChain(diagnosticId);
     evidenceChain.value = chain;
@@ -270,6 +286,7 @@ export const useAiopsStore = defineStore("aiops", () => {
     diagnoseAlert,
     archiveDiagnostic: (diagnosticId: string) => setArchived(diagnosticId, true),
     unarchiveDiagnostic: (diagnosticId: string) => setArchived(diagnosticId, false),
+    deleteDiagnostic,
     setShowArchived,
     loadMoreHistory,
     refreshActiveAlerts: reloadActiveAlerts,

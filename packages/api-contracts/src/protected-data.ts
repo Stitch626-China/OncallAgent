@@ -124,6 +124,11 @@ export interface AiopsDiagnosticArchiveResponse {
   readonly archivedAt: string | null;
 }
 
+export interface AiopsDiagnosticDeleteResponse {
+  readonly taskId: string;
+  readonly deletedAt: string;
+}
+
 export interface AiopsDiagnosticCase {
   readonly id: string;
   readonly ownerUserId: string;

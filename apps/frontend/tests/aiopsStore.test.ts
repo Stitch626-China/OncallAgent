@@ -255,12 +255,42 @@ describe("AIOps store", () => {
     expect(store.activeTask?.archivedAt).toBe("2026-07-12T00:00:00Z");
     expect(store.errorMessage).not.toBeNull();
   });
+
+  it("soft deletes the active diagnostic and clears selection", async () => {
+    const client = fakeClient();
+    let deleted: string | null = null;
+    client.deleteDiagnostic = async (diagnosticId) => {
+      deleted = diagnosticId;
+      return { taskId: diagnosticId, deletedAt: "2026-07-12T00:00:00Z" };
+    };
+    client.listDiagnostics = async () => ({ items: [], hasMore: false, nextOffset: null });
+    setAiopsClientFactoryForTests(() => client);
+    setActivePinia(createPinia());
+    const store = useAiopsStore();
+
+    await store.initialize();
+    await store.selectDiagnostic("diagnostic_1");
+    await store.deleteDiagnostic("diagnostic_1");
+
+    expect(deleted).toBe("diagnostic_1");
+    expect(store.activeDiagnosticId).toBeNull();
+    expect(store.activeTask).toBeNull();
+    expect(store.evidenceChain).toBeNull();
+    expect(store.history).toEqual([]);
+
+    client.deleteDiagnostic = async () => {
+      throw new Error("delete failed");
+    };
+    await expect(store.deleteDiagnostic("diagnostic_1")).rejects.toThrow();
+    expect(store.errorMessage).not.toBeNull();
+  });
 });
 
 function fakeClient(options: { readonly streamed?: readonly SseEvent[] } = {}): AiopsClient {
   return {
     archiveDiagnostic: async (diagnosticId) => ({ taskId: diagnosticId, archivedAt: "2026-07-12T00:00:00Z" }),
     createDiagnostic: async () => task(),
+    deleteDiagnostic: async (diagnosticId) => ({ taskId: diagnosticId, deletedAt: "2026-07-12T00:00:00Z" }),
     getEvidenceChain: async () => chain(),
     listActiveAlerts: async () => ({ items: [] }),
     listDiagnosticCases: async () => ({ items: [] }),

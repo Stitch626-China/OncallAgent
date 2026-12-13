@@ -194,6 +194,24 @@ describe("AIOps components", () => {
     await cases.get(".aiops-case-library__filter").trigger("click");
     expect(cases.emitted("toggle-archived")).toHaveLength(1);
   });
+
+  it("emits delete from history only for terminal diagnostics", async () => {
+    const history = mount(AiopsHistory, {
+      props: {
+        activeDiagnosticId: null,
+        tasks: [
+          diagnostic({ id: "diag_terminal", status: "succeeded" }),
+          diagnostic({ id: "diag_running", status: "running" })
+        ]
+      }
+    });
+
+    const buttons = history.findAll(".aiops-history__delete");
+    expect(buttons).toHaveLength(1);
+    await buttons[0]!.trigger("click");
+    expect(history.emitted("delete")).toEqual([["diag_terminal"]]);
+    expect(history.emitted("select")).toBeUndefined();
+  });
 });
 
 function diagnostic(overrides: Partial<AiopsDiagnosticSummary> = {}): AiopsDiagnosticSummary {

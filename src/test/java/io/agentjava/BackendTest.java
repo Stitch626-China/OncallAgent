@@ -1474,6 +1474,135 @@ class BackendTest {
     assertEquals(archivedAt, s(diag.persistCase(alice, task), "archivedAt"));
   }
 
+  @Test
+  void diagnosticDeleteSoftDeletesAndFiltersLists() {
+    var terminal = diagnosticRow(alice, "diag_delete_terminal", "succeeded", "2026-12-10T00:00:00Z");
+    var archived = diagnosticRow(alice, "diag_delete_archived", "failed", "2026-12-09T00:00:00Z");
+    var running = diagnosticRow(alice, "diag_delete_running", "running", "2026-12-11T00:00:00Z");
+    store.put("case", alice, s(terminal, "id"), caseRow(s(terminal, "id")));
+    diag.archive(alice, s(archived, "id"), true);
+
+    String deletedAt = s(diag.delete(alice, s(terminal, "id")), "deletedAt");
+    assertFalse(deletedAt.isBlank());
+    assertEquals(deletedAt, s(store.get("case", alice, "case_" + s(terminal, "id")), "deletedAt"));
+    assertEquals(deletedAt, s(diag.delete(alice, s(terminal, "id")), "deletedAt"));
+
+    assertTrue(
+        maps(diag.list(alice, 50, 0).get("items")).stream()
+            .noneMatch(x -> s(x, "id").equals(s(terminal, "id"))));
+    assertTrue(
+        maps(diag.list(alice, 50, 0, true).get("items")).stream()
+            .noneMatch(x -> s(x, "id").equals(s(terminal, "id"))));
+    assertTrue(diag.cases(alice).isEmpty());
+    assertTrue(diag.cases(alice, true).isEmpty());
+
+    assertEquals(
+        "BUSINESS_NOT_FOUND",
+        assertThrows(ApiException.class, () -> diag.get(alice, s(terminal, "id"))).code);
+    assertEquals(
+        "BUSINESS_NOT_FOUND",
+        assertThrows(ApiException.class, () -> diag.chain(alice, s(terminal, "id"))).code);
+    assertEquals(
+        "BUSINESS_NOT_FOUND",
+        assertThrows(ApiException.class, () -> diag.archive(alice, s(terminal, "id"), true)).code);
+    assertEquals(
+        "BUSINESS_NOT_FOUND",
+        assertThrows(ApiException.class, () -> diag.archive(alice, s(terminal, "id"), false)).code);
+    assertEquals(
+        "BUSINESS_CONFLICT",
+        assertThrows(ApiException.class, () -> diag.delete(alice, s(running, "id"))).code);
+    assertEquals(
+        "AUTH_FORBIDDEN",
+        assertThrows(ApiException.class, () -> diag.delete(bob, s(archived, "id"))).code);
+
+    assertFalse(s(diag.delete(alice, s(archived, "id")), "deletedAt").isBlank());
+    assertTrue(
+        maps(diag.list(alice, 50, 0, true).get("items")).stream()
+            .noneMatch(x -> s(x, "id").equals(s(archived, "id"))));
+  }
+
+  @Test
+  void diagnosticDeleteHttpIsOwnerScopedAndHidesDetail() throws Exception {
+    var terminal = diagnosticRow(alice, "diag_http_delete", "succeeded", "2026-12-10T00:00:00Z");
+    var running =
+        diagnosticRow(alice, "diag_http_delete_running", "running", "2026-12-11T00:00:00Z");
+    store.put("case", alice, s(terminal, "id"), caseRow(s(terminal, "id")));
+
+    mvc.perform(delete("/aiops/diagnostics/" + s(terminal, "id")))
+        .andExpect(status().isUnauthorized());
+    mvc.perform(
+            delete("/aiops/diagnostics/" + s(terminal, "id"))
+                .header("Authorization", "Bearer " + btoken))
+        .andExpect(status().isForbidden());
+
+    var first =
+        mvc.perform(
+                delete("/aiops/diagnostics/" + s(terminal, "id"))
+                    .header("Authorization", "Bearer " + token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.deletedAt").isString())
+            .andReturn();
+    String deletedAt =
+        s(map(decode(first.getResponse().getContentAsString()).get("data")), "deletedAt");
+    mvc.perform(
+            delete("/aiops/diagnostics/" + s(terminal, "id"))
+                .header("Authorization", "Bearer " + token))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.deletedAt").value(deletedAt));
+
+    mvc.perform(
+            get("/aiops/diagnostics/" + s(terminal, "id"))
+                .header("Authorization", "Bearer " + token))
+        .andExpect(status().isNotFound());
+    mvc.perform(
+            get("/aiops/diagnostics/" + s(terminal, "id") + "/evidence-chain")
+                .header("Authorization", "Bearer " + token))
+        .andExpect(status().isNotFound());
+    mvc.perform(
+            post("/aiops/diagnostics/" + s(terminal, "id") + ":archive")
+                .header("Authorization", "Bearer " + token))
+        .andExpect(status().isNotFound());
+    mvc.perform(
+            delete("/aiops/diagnostics/" + s(running, "id"))
+                .header("Authorization", "Bearer " + token))
+        .andExpect(status().isConflict());
+  }
+
+  @Test
+  void deletedDiagnosticCaseTaskInheritsDeletedAt() {
+    jobs.stop();
+    String task = "diag_case_deleted_late";
+    store.put(
+        "diagnostic",
+        alice,
+        "",
+        obj(
+            "id", task,
+            "query", "删除后案例任务",
+            "status", "succeeded",
+            "inputPayload", obj(),
+            "resultPayload", obj(),
+            "createdAt", now(),
+            "updatedAt", now(),
+            "completedAt", now()));
+    store.put(
+        "report",
+        alice,
+        task,
+        obj(
+            "id", "report_deleted_late",
+            "title", "删除案例报告",
+            "content", "报告正文",
+            "payload", obj("keywords", List.of(), "rootCause", "未确认", "remediation", "", "summary", "摘要"),
+            "evidenceIds", List.of(),
+            "createdAt", now()));
+    String deletedAt = s(diag.delete(alice, task), "deletedAt");
+    var created = diag.persistCase(alice, task);
+    assertEquals(deletedAt, s(created, "deletedAt"));
+    assertNotNull(store.get("document", alice, s(created, "documentId")));
+    assertTrue(diag.cases(alice, true).isEmpty());
+  }
+
   private Map<String, Object> diagnosticRow(
       String owner, String id, String status, String updatedAt) {
     return store.put(

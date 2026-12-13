@@ -6,7 +6,6 @@
 
 | 优先级 | 项目 | 核对结论 |
 |---|---|---|
-| 高 | 诊断/案例删除 | 归档已随 p28 交付；DELETE 入口仍缺失，且与“证据链永久保留”冲突，需先定语义 |
 | 高 | 后端异常日志 | 路由与全局异常处理均未记录异常类型，线上只能靠 path/status 定位 |
 | 中 | DiagnosisService 报告落库去重 | 失败报告与成功报告各写一遍报告及关联，可抽取且行为不变 |
 | 中 | 单知识库参数收敛 | 契约与工具 schema 仍暴露 `knowledgeBaseIds`，服务端只接受 `kb_<owner>` |
@@ -17,26 +16,7 @@
 | 中 | OpenSpec 中文使用说明 | 已新增 `docs/openspec-workflow.md`，后续需随流程变化同步 |
 | 低 | 仓库卫生 | 根目录仍有未跟踪个人笔记与临时 HTML |
 
-## 1. 诊断/案例删除
-
-**已交付（2026-12-13）**
-
-- 归档按 p28 实现：终态诊断与自动案例可逆归档，列表默认隐藏，证据链、任务与事件不变。
-
-**确认存在（DELETE）**
-
-- `ApiController` 的诊断路由只有创建、列表、详情、证据链、SSE 与归档；`diagnostic-cases` 只有 GET，没有 DELETE。
-- `DiagnosisService` 没有删除方法；前端 `aiopsClient.ts` 只有 `listDiagnosticCases`，没有删除调用。
-- 级联范围比 step/evidence/report/audit 更大：还需要处理 `checkpoint`、`report_evidence`、`diagnostic_state`、自动生成的 `case`，以及案例派生的知识文档、索引任务、chunks 和 Milvus 向量；后台任务与事件按 `resource_id=task` 关联。
-- `Store.delete()` 只删除单条资源，`children()` 只按 parent 删除资源；删除任务行还会影响 `jobs.resource()` 与诊断历史。
-- 现有硬约束要求证据链永久保留，与 DELETE 语义直接冲突。
-
-**建议**
-
-- 若要 DELETE：先明确“删除诊断是否允许删除证据”，更新 AGENTS 硬约束，再设计级联顺序（取消/删除任务与事件 → 删除案例派生文档、索引与向量 → 删除资源子表 → 删除诊断）。
-- 属于结构性功能，走 OpenSpec。
-
-## 2. DiagnosisService 拆分
+## 1. DiagnosisService 拆分
 
 **确认存在**
 
@@ -48,7 +28,7 @@
 
 - 抽取 `saveReport(owner, task, reportData, evidenceIds)` 与 `linkEvidence(owner, task, reportId, evidenceIds)`，成功/失败共用；行为不变，先补回归测试。
 
-## 3. 前端传输层统一
+## 2. 前端传输层统一
 
 **确认存在**
 
@@ -60,7 +40,7 @@
 
 - 以 `apiClient` 为基础，让 auth 复用同一请求函数与错误类型；保留 token 持久化钩子；先补 auth 失败分支测试。
 
-## 4. ApiController 异常日志
+## 3. ApiController 异常日志
 
 **确认存在**
 
@@ -72,7 +52,7 @@
 
 - 在 catch 中使用结构化日志记录 `requestId`、path、status、异常类名与脱敏后的 message；区分 `ApiException`、`IllegalArgumentException` 与未知异常；业务异常用 info/warn，未知异常用 error。
 
-## 5. BackendTest 拆分与迁移扫描
+## 4. BackendTest 拆分与迁移扫描
 
 **确认存在**
 
@@ -84,7 +64,7 @@
 - 按 auth / knowledge / aiops / jobs / api 拆成多个测试类，共享基类保留 `@TempDir` 与 setup。
 - 迁移改为读取 classpath 下 `db/migration/V*.sql` 并排序；注意 jar 内目录枚举，可用资源清单或显式列表，至少避免漏执行。
 
-## 6. 单知识库伪多库参数
+## 5. 单知识库伪多库参数
 
 **确认存在**
 
@@ -96,7 +76,7 @@
 
 - 二选一：删除 `knowledgeBaseIds`（同步契约、工具 schema、OpenAPI 与测试），或在契约与文档中标注“仅支持当前用户单库”。删除更符合当前实现，但属于接口变化，需同步契约。
 
-## 7. 文档生成链路（已处置，保留回归项）
+## 6. 文档生成链路（已处置，保留回归项）
 
 **确认存在**
 
@@ -118,7 +98,7 @@
 
 `npm run wiki:sync`、`npm run docs:build`、`grep id="why" docs/.vitepress/dist/changes/*/*/index.html`、`bash scripts/check.sh`。
 
-## 8. 多能力设计记录标题
+## 7. 多能力设计记录标题
 
 **确认存在**
 
@@ -132,12 +112,12 @@
 
 `npm run wiki:sync` 后检查生成页 frontmatter 与 `docs/changes/index.md`。
 
-## 9. OpenSpec 中文使用说明（已新增）
+## 8. OpenSpec 中文使用说明（已新增）
 
 - 新增 `docs/openspec-workflow.md`，解释 capability / change / delta / archive 等英文标识，并给出中文标注的日常命令。
 - 仍待办：流程变化时同步维护。
 
-## 10. 仓库卫生
+## 9. 仓库卫生
 
 **确认存在**
 

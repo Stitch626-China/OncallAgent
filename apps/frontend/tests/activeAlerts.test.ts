@@ -66,6 +66,7 @@ function fakeClient(created: CreateCall[]): AiopsClient {
   return {
     archiveDiagnostic: async (diagnosticId) => ({ taskId: diagnosticId, archivedAt: "2026-07-10T08:00:01Z" }),
     createDiagnostic: async (request) => { created.push(request); return task; },
+    deleteDiagnostic: async (diagnosticId) => ({ taskId: diagnosticId, deletedAt: "2026-07-10T08:00:03Z" }),
     getEvidenceChain: async () => chain,
     listActiveAlerts: async () => ({ items: [alert] }),
     listDiagnosticCases: async () => ({ items: [] }),

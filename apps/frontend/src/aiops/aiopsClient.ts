@@ -1,6 +1,7 @@
 import type {
   AiopsDiagnosticArchiveResponse,
   AiopsDiagnosticCaseListResponse,
+  AiopsDiagnosticDeleteResponse,
   BackgroundJob,
   ActiveAlertListResponse,
   AiopsDiagnosticEvidenceChain,
@@ -21,6 +22,7 @@ export interface AiopsClient {
   archiveDiagnostic(diagnosticId: string): Promise<AiopsDiagnosticArchiveResponse>;
   cancelBackgroundJob?(jobId: string): Promise<BackgroundJob>;
   createDiagnostic(request: CreateAiopsDiagnosticRequest): Promise<AiopsDiagnosticSummary>;
+  deleteDiagnostic(diagnosticId: string): Promise<AiopsDiagnosticDeleteResponse>;
   getEvidenceChain(diagnosticId: string): Promise<AiopsDiagnosticEvidenceChain>;
   listActiveAlerts(): Promise<ActiveAlertListResponse>;
   listDiagnosticCases(options?: ListAiopsDiagnosticCasesOptions): Promise<AiopsDiagnosticCaseListResponse>;
@@ -56,6 +58,10 @@ export function createAiopsClient(options: CreateAiopsClientOptions = {}): Aiops
       body: JSON.stringify(request),
       method: "POST"
     }),
+    deleteDiagnostic: (diagnosticId) =>
+      api.request<AiopsDiagnosticDeleteResponse>(`/aiops/diagnostics/${diagnosticId}`, {
+        method: "DELETE"
+      }),
     getEvidenceChain: (diagnosticId) =>
       api.request<AiopsDiagnosticEvidenceChain>(`/aiops/diagnostics/${diagnosticId}/evidence-chain`),
     listActiveAlerts: () => api.request<ActiveAlertListResponse>("/aiops/alerts/active"),

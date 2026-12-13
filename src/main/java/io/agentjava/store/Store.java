@@ -106,7 +106,7 @@ public class Store {
     return page(kind, owner, parent, timeField, limit, offset, "");
   }
 
-  /** 附加过滤仅供内部常量使用，禁止拼接用户输入。 */
+  /** 附加过滤仅供内部常量使用，禁止拼接用户输入。多个过滤条件按 AND 组合。 */
   public List<Map<String, Object>> page(
       String kind,
       String owner,
@@ -114,13 +114,17 @@ public class Store {
       String timeField,
       int limit,
       int offset,
-      String filter) {
+      String... filters) {
+    StringBuilder where = new StringBuilder();
+    for (String filter : filters)
+      if (filter != null && !filter.isBlank())
+        where.append(where.length() == 0 ? "" : " AND ").append(filter);
     String order = timeField == null ? "updated_at" : "julianday(json_extract(data, ?))";
     var args = new ArrayList<Object>(List.of(kind, owner));
     String sql =
         "SELECT data FROM resources WHERE kind=? AND owner=?"
             + (parent == null ? "" : " AND parent=?")
-            + (filter.isBlank() ? "" : " AND " + filter)
+            + (where.length() == 0 ? "" : " AND " + where)
             + " ORDER BY " + order + " DESC,id LIMIT ? OFFSET ?";
     if (parent != null) args.add(parent);
     if (timeField != null) args.add(timeField);

@@ -77,6 +77,7 @@ public class DiagnosisService {
 
   public Map<String, Object> get(String owner, String id) {
     var t = store.get("diagnostic", owner, id);
+    if (!s(t, "deletedAt").isBlank()) throw new ApiException("BUSINESS_NOT_FOUND");
     t.put("reports", store.list("report", owner, id));
     t.put("backgroundJob", jobs.resource(owner, id));
     return t;
@@ -97,6 +98,7 @@ public class DiagnosisService {
             "$.updatedAt",
             size + 1,
             start,
+            "json_extract(data,'$.deletedAt') IS NULL",
             includeArchived ? "" : "json_extract(data,'$.archivedAt') IS NULL");
     boolean hasMore = rows.size() > size;
     var items = hasMore ? rows.subList(0, size) : rows;
@@ -107,6 +109,7 @@ public class DiagnosisService {
   public synchronized Map<String, Object> archive(
       String owner, String task, boolean archived) {
     var t = store.get("diagnostic", owner, task);
+    if (!s(t, "deletedAt").isBlank()) throw new ApiException("BUSINESS_NOT_FOUND");
     if (!Set.of("succeeded", "failed", "cancelled").contains(s(t, "status")))
       throw new ApiException("BUSINESS_CONFLICT");
     String current = s(t, "archivedAt");
@@ -120,6 +123,25 @@ public class DiagnosisService {
             store.put("case", owner, task, c);
           }
           return obj("taskId", task, "archivedAt", value);
+        });
+  }
+
+  public synchronized Map<String, Object> delete(String owner, String task) {
+    var t = store.get("diagnostic", owner, task);
+    String deleted = s(t, "deletedAt");
+    if (!deleted.isBlank()) return obj("taskId", task, "deletedAt", deleted);
+    if (!Set.of("succeeded", "failed", "cancelled").contains(s(t, "status")))
+      throw new ApiException("BUSINESS_CONFLICT");
+    String value = now();
+    return store.inTransaction(
+        () -> {
+          t.put("deletedAt", value);
+          store.put("diagnostic", owner, "", t);
+          for (var c : store.list("case", owner, task)) {
+            c.put("deletedAt", value);
+            store.put("case", owner, task, c);
+          }
+          return obj("taskId", task, "deletedAt", value);
         });
   }
 
@@ -906,6 +928,7 @@ public class DiagnosisService {
             now());
     var latest = store.get("diagnostic", owner, task);
     c.put("archivedAt", latest.get("archivedAt"));
+    c.put("deletedAt", latest.get("deletedAt"));
     return store.put("case", owner, task, c);
   }
 
@@ -915,8 +938,9 @@ public class DiagnosisService {
 
   public List<Map<String, Object>> cases(String owner, boolean includeArchived) {
     var all = store.list("case", owner, null);
-    return includeArchived
-        ? all
-        : all.stream().filter(c -> s(c, "archivedAt").isBlank()).toList();
+    return all.stream()
+        .filter(c -> s(c, "deletedAt").isBlank())
+        .filter(c -> includeArchived || s(c, "archivedAt").isBlank())
+        .toList();
   }
 }

@@ -836,6 +836,16 @@ export const OPENAPI_CONTRACT = {
           "200": okResponse("#/components/schemas/AiopsDiagnosticResponse"),
           ...protectedErrorResponses
         }
+      },
+      delete: {
+        operationId: "deleteAiopsDiagnostic",
+        summary: "Soft delete a terminal AIOps diagnostic and hide its case",
+        tags: ["aiops"],
+        security: bearerSecurity,
+        responses: {
+          "200": okResponse("#/components/schemas/AiopsDiagnosticDeleteResponse"),
+          ...protectedErrorResponses
+        }
       }
     },
     "/aiops/diagnostics/{diagnosticId}:stream": {
@@ -1892,6 +1902,14 @@ export const OPENAPI_CONTRACT = {
         properties: {
           taskId: { type: "string" },
           archivedAt: { type: ["string", "null"] }
+        }
+      },
+      AiopsDiagnosticDeleteResponse: {
+        type: "object",
+        required: ["taskId", "deletedAt"],
+        properties: {
+          taskId: { type: "string" },
+          deletedAt: { type: "string" }
         }
       },
       AiopsDiagnosticCase: {

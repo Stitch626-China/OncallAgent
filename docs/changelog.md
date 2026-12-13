@@ -44,6 +44,15 @@
 - 影响：仅检查脚本、CI 配置与文档，无业务代码变化。
 - 验证入口：`bash -n scripts/check.sh`、`npm run docs:build`、`bash scripts/check.sh`。
 
+### 诊断软删除
+
+- 新增 `DELETE /aiops/diagnostics/{id}`：仅本人终态诊断可删，写入 `deletedAt` 后诊断与自动案例从历史、归档视图、案例库、详情与证据链中消失。
+- 不删除 `steps / audit / evidence / report / report_evidence / checkpoint / case`、后台任务与事件，也不停用案例派生知识文档、索引与向量；“证据链永久保留”硬约束不变。
+- 运行中删除返回 `BUSINESS_CONFLICT`，跨用户返回 `AUTH_FORBIDDEN`，重复删除幂等；阅读类接口对已删除诊断返回 `BUSINESS_NOT_FOUND`。
+- 诊断历史列表与详情页新增删除入口，二次确认后清空当前选中并刷新历史与案例库。
+- 影响：`DiagnosisService`、`ApiController`、`Store`、共享契约与 OpenAPI、AIOps 前端与测试。
+- 验证入口：`mvn -q test`、`npm run contracts:test`、`npm run frontend:test`、`npm run docs:build`。
+
 ## 2026-12-11
 
 ### 待改动清单建档

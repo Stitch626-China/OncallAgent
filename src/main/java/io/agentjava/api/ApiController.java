@@ -487,6 +487,10 @@ public class ApiController {
               ok(req, res, diagnosis.chain(owner, task));
               return;
             }
+            if (p.length == 3 && method.equals("DELETE")) {
+              ok(req, res, diagnosis.delete(owner, task));
+              return;
+            }
             if (p.length == 3 && method.equals("POST")) {
               if (task.endsWith(":unarchive")) {
                 ok(req, res, diagnosis.archive(owner, task.replace(":unarchive", ""), false));

@@ -596,6 +596,13 @@ describe("OpenAPI contract", () => {
     );
   });
 
+  it("describes AIOps diagnostic soft delete", () => {
+    const operation = OPENAPI_CONTRACT.paths["/aiops/diagnostics/{diagnosticId}"]?.delete;
+
+    expect(operation?.operationId).toBe("deleteAiopsDiagnostic");
+    expect(operation?.responses["200"].content).toBeDefined();
+  });
+
   it("marks protected paths with bearer auth and unified 401/403 errors", () => {
     const protectedOperations = [
       OPENAPI_CONTRACT.paths["/chat/sessions"]?.post,
@@ -621,6 +628,7 @@ describe("OpenAPI contract", () => {
       OPENAPI_CONTRACT.paths["/aiops/diagnostics"]?.post,
       OPENAPI_CONTRACT.paths["/aiops/diagnostics"]?.get,
       OPENAPI_CONTRACT.paths["/aiops/diagnostics/{diagnosticId}"]?.get,
+      OPENAPI_CONTRACT.paths["/aiops/diagnostics/{diagnosticId}"]?.delete,
       OPENAPI_CONTRACT.paths["/aiops/diagnostics/{diagnosticId}:stream"]?.post,
       OPENAPI_CONTRACT.paths["/aiops/diagnostics/{diagnosticId}/evidence-chain"]?.get,
       OPENAPI_CONTRACT.paths["/auth/logout"]?.post,
