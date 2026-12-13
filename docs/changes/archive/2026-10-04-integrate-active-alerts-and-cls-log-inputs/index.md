@@ -9,16 +9,16 @@ archivedDate: 2026-10-04
 
 ## 功能概述
 
-<!--@include: ../../../openspec/changes/archive/2026-10-04-integrate-active-alerts-and-cls-log-inputs/proposal.md-->
+<!--@include: ../../../../openspec/changes/archive/2026-10-04-integrate-active-alerts-and-cls-log-inputs/proposal.md-->
 
 ## 设计
 
-<!--@include: ../../../openspec/changes/archive/2026-10-04-integrate-active-alerts-and-cls-log-inputs/design.md-->
+<!--@include: ../../../../openspec/changes/archive/2026-10-04-integrate-active-alerts-and-cls-log-inputs/design.md-->
 
 ## 实现检查
 
-<!--@include: ../../../openspec/changes/archive/2026-10-04-integrate-active-alerts-and-cls-log-inputs/tasks.md-->
+<!--@include: ../../../../openspec/changes/archive/2026-10-04-integrate-active-alerts-and-cls-log-inputs/tasks.md-->
 
 ## 规格 p20-integrate-active-alerts-and-cls-log-inputs
 
-<!--@include: ../../../openspec/changes/archive/2026-10-04-integrate-active-alerts-and-cls-log-inputs/specs/p20-integrate-active-alerts-and-cls-log-inputs/spec.md-->
+<!--@include: ../../../../openspec/changes/archive/2026-10-04-integrate-active-alerts-and-cls-log-inputs/specs/p20-integrate-active-alerts-and-cls-log-inputs/spec.md-->

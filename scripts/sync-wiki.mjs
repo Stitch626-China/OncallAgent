@@ -1,25 +1,22 @@
-import {readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync, lstatSync, readlinkSync, rmSync} from 'node:fs';
-import {resolve, relative, dirname, join, isAbsolute} from 'node:path';
+import {readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync, rmSync} from 'node:fs';
+import {resolve, relative, dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const docs = join(root, 'docs');
 const mode = process.argv[2] ?? 'all';
+// 统一换行，避免主规格（CRLF）与归档 delta 规格（LF）逐字比较失败
+const lf = text => text.replaceAll('\r\n', '\n');
 function files(dir) {
   return existsSync(dir) ? readdirSync(dir, {withFileTypes: true}).flatMap(d => d.isDirectory() ? files(join(dir, d.name)) : [join(dir, d.name)]) : [];
 }
-function checkSymlink() {
-  const link = join(docs, 'openspec');
-  if (!existsSync(link) || !lstatSync(link).isSymbolicLink() || isAbsolute(readlinkSync(link)) || resolve(docs, readlinkSync(link)) !== join(root, 'openspec')) {
-    throw new Error('docs/openspec须为指向../openspec的真实相对符号链接；Windows请启用Developer Mode、git config core.symlinks true并重新checkout。');
-  }
-}
+// 校验生成页面中的 include 均指向仓库内真实文件；不再依赖 docs/openspec 符号链接
 function audit() {
-  checkSymlink();
   let count = 0;
   for (const page of files(join(docs, 'changes')).filter(f => f.endsWith('.md'))) {
     for (const match of readFileSync(page, 'utf8').matchAll(/<!--@include:\s*(.+?)-->/g)) {
       const target = resolve(dirname(page), match[1].trim());
       if (!existsSync(target)) throw new Error(`include缺失 ${page}: ${target}`);
+      if (!target.startsWith(root)) throw new Error(`include越界 ${page}: ${target}`);
       count++;
     }
   }
@@ -27,7 +24,6 @@ function audit() {
 }
 if (mode === 'audit') { audit(); process.exit(0); }
 if (!['active', 'archive', 'all'].includes(mode)) throw new Error('模式须为active/archive/all/audit');
-checkSymlink();
 const sidebar = [];
 let index = '# 功能设计记录\n\n各功能的设计、实现定位与验证记录。\n\n';
 for (const status of ['active', 'archive']) {
@@ -51,7 +47,7 @@ for (const status of ['active', 'archive']) {
         const main = join(root, 'openspec/specs', capability, 'spec.md');
         if (!existsSync(main)) throw new Error(`主规格未同步 ${capability}`);
         for (const requirement of readFileSync(spec, 'utf8').split(/(?=### Requirement: )/).slice(1)) {
-          if (!readFileSync(main, 'utf8').includes(requirement.trim())) throw new Error(`主规格需求正文未同步 ${capability}`);
+          if (!lf(readFileSync(main, 'utf8')).includes(lf(requirement.trim()))) throw new Error(`主规格需求正文未同步 ${capability}`);
         }
       }
     }
@@ -66,8 +62,9 @@ for (const status of ['active', 'archive']) {
       const artifactEntries = [['功能概述','proposal.md'], ['设计','design.md'], ['实现检查','tasks.md']];
       for (const spec of specs) artifactEntries.push([`规格 ${relative(join(change,'specs'),spec).split(/[\\/]/)[0]}`, relative(change, spec)]);
       for (const [label, file] of artifactEntries) if (existsSync(join(change, file))) {
-        const target = join(docs, 'openspec/changes', status === 'archive' ? 'archive' : '', entry.name, file);
-        text += `## ${label}\n\n<!--@include: ${relative(dirname(page),target).replaceAll('\\','/')}-->\n\n`;
+        // 直接从仓库根 openspec 读取正文，页面相对路径因此上溯 4 级
+        const target = join(change, file);
+        text += `## ${label}\n\n<!--@include: ${relative(dirname(page), target).replaceAll('\\','/')}-->\n\n`;
       }
       writeFileSync(page, text.trimEnd() + '\n');
     }

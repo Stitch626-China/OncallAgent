@@ -8,8 +8,17 @@ npm run frontend:typecheck
 npm run frontend:test
 npm run frontend:build
 OPENSPEC_TELEMETRY=0 npx openspec validate --all
-node scripts/sync-wiki.mjs audit
+# 生成物漂移检查：重新导出 OpenAPI 与 wiki 后，生成文件不得发生变化
+snapshot() { find src/main/resources/openapi.json docs/changes docs/.vitepress/wiki-sidebar.json -type f -print0 | sort -z | xargs -0 sha256sum; }
+before=$(snapshot)
+npm run openapi:export
+node scripts/sync-wiki.mjs all
+[ "$before" = "$(snapshot)" ] || { echo "生成物与契约/openspec 不一致，请重新生成并提交"; exit 1; }
 npm run docs:build
+# 构建断言：每个设计记录页面都必须真正渲染出 proposal 正文，防止 include 静默为空
+for page in docs/.vitepress/dist/changes/*/*/index.html; do
+  grep -q 'id="why"' "$page" || { echo "wiki正文缺失: $page"; exit 1; }
+done
 docker compose -f infra/compose.yaml config --quiet
 bash -n scripts/start-local.sh scripts/fixtures.sh
 git diff --check

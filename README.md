@@ -11,9 +11,11 @@ OncallAgent（Agent Java）是中文 AIOps 智能运维工作台。Spring Boot +
 | [运行指南](docs/getting-started.md) | 配置、启动、就绪检查与构建 |
 | [系统架构](docs/architecture.md) | 编排、持久化、存储与检索边界 |
 | [功能索引](docs/coverage.md) | 功能、实现位置与验证入口 |
+| [OpenSpec 使用说明](docs/openspec-workflow.md) | 变更、规格、归档流程与英文标识中文对照 |
 | [运维与监控](docs/operations-and-monitoring.md) | 检查接口、日志、备份、事件清理与常见问题 |
 | [日志与告警联调](docs/tutorials/real-log-and-alert.md) | 夹具、告警与真实 CLS 验收 |
 | [升级与优化记录](docs/changelog.md) | 按日期的改动时间线 |
+| [待改动](docs/backlog.md) | 已确认、尚未排期的优化项 |
 | [功能设计记录](docs/changes/index.md) | OpenSpec 设计、规格与归档 |
 | [开发约定](AGENTS.md) | 必读约束、开发规范与文档职责 |
 
@@ -79,6 +81,8 @@ npm run frontend:build
 npm run docs:build
 ./scripts/check.sh        # 完整检查（Bash）
 ```
+
+GitHub Actions 在 push 与 PR 上执行同一套 `bash scripts/check.sh`，见 `.github/workflows/ci.yml`。
 
 接口检查使用 `curl -i http://127.0.0.1:8081/health`、`/config/check`、`/ready`、`/health/mcp`、`/metrics`；`/openapi.json` 提供接口文档。详见[运维与监控](docs/operations-and-monitoring.md)。
 

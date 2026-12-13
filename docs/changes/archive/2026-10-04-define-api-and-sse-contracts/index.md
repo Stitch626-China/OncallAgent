@@ -9,16 +9,16 @@ archivedDate: 2026-10-04
 
 ## 功能概述
 
-<!--@include: ../../../openspec/changes/archive/2026-10-04-define-api-and-sse-contracts/proposal.md-->
+<!--@include: ../../../../openspec/changes/archive/2026-10-04-define-api-and-sse-contracts/proposal.md-->
 
 ## 设计
 
-<!--@include: ../../../openspec/changes/archive/2026-10-04-define-api-and-sse-contracts/design.md-->
+<!--@include: ../../../../openspec/changes/archive/2026-10-04-define-api-and-sse-contracts/design.md-->
 
 ## 实现检查
 
-<!--@include: ../../../openspec/changes/archive/2026-10-04-define-api-and-sse-contracts/tasks.md-->
+<!--@include: ../../../../openspec/changes/archive/2026-10-04-define-api-and-sse-contracts/tasks.md-->
 
 ## 规格 p02-define-api-and-sse-contracts
 
-<!--@include: ../../../openspec/changes/archive/2026-10-04-define-api-and-sse-contracts/specs/p02-define-api-and-sse-contracts/spec.md-->
+<!--@include: ../../../../openspec/changes/archive/2026-10-04-define-api-and-sse-contracts/specs/p02-define-api-and-sse-contracts/spec.md-->

@@ -9,16 +9,16 @@ archivedDate: 2026-10-04
 
 ## 功能概述
 
-<!--@include: ../../../openspec/changes/archive/2026-10-04-create-correlated-ecommerce-aiops-fixtures/proposal.md-->
+<!--@include: ../../../../openspec/changes/archive/2026-10-04-create-correlated-ecommerce-aiops-fixtures/proposal.md-->
 
 ## 设计
 
-<!--@include: ../../../openspec/changes/archive/2026-10-04-create-correlated-ecommerce-aiops-fixtures/design.md-->
+<!--@include: ../../../../openspec/changes/archive/2026-10-04-create-correlated-ecommerce-aiops-fixtures/design.md-->
 
 ## 实现检查
 
-<!--@include: ../../../openspec/changes/archive/2026-10-04-create-correlated-ecommerce-aiops-fixtures/tasks.md-->
+<!--@include: ../../../../openspec/changes/archive/2026-10-04-create-correlated-ecommerce-aiops-fixtures/tasks.md-->
 
 ## 规格 p25-create-correlated-ecommerce-aiops-fixtures
 
-<!--@include: ../../../openspec/changes/archive/2026-10-04-create-correlated-ecommerce-aiops-fixtures/specs/p25-create-correlated-ecommerce-aiops-fixtures/spec.md-->
+<!--@include: ../../../../openspec/changes/archive/2026-10-04-create-correlated-ecommerce-aiops-fixtures/specs/p25-create-correlated-ecommerce-aiops-fixtures/spec.md-->

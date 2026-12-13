@@ -37,7 +37,7 @@ npm run docs:build
 ./scripts/check.sh        # 完整检查（Bash）
 ```
 
-提交前执行 `git diff --check`，确认工作区只包含本次改动。
+提交前执行 `git diff --check`，确认工作区只包含本次改动。GitHub Actions 的 `.github/workflows/ci.yml` 在 push、PR 与手动触发时执行 `bash scripts/check.sh`。
 
 ## 文档职责
 
@@ -50,6 +50,8 @@ npm run docs:build
 | `docs/operations-and-monitoring.md` | 日志、备份、清理与常见问题 |
 | `docs/tutorials/real-log-and-alert.md` | 夹具、告警与真实 CLS 联调 |
 | `docs/changelog.md` | 按日期的升级与优化时间线 |
+| `docs/backlog.md` | 已确认、尚未排期的待改动与优化项 |
+| `docs/openspec-workflow.md` | OpenSpec 术语中文对照、日常命令与写作要求 |
 | `docs/changes/` + `openspec/` | 正式设计与规格，唯一事实源 |
 | `AGENTS.md` | 必读约束、开发规范与文档职责 |
 

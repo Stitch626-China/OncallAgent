@@ -22,9 +22,11 @@ export default defineConfig({
         {text: 'Windows', link: '/setup/windows'},
         {text: '系统架构', link: '/architecture'},
         {text: '功能索引', link: '/coverage'},
+        {text: 'OpenSpec 使用说明', link: '/openspec-workflow'},
         {text: '日志与告警联调', link: '/tutorials/real-log-and-alert'},
         {text: '运维与监控', link: '/operations-and-monitoring'},
-        {text: '升级与优化记录', link: '/changelog'}
+        {text: '升级与优化记录', link: '/changelog'},
+        {text: '待改动', link: '/backlog'}
       ]},
       ...JSON.parse(readFileSync(new URL('./wiki-sidebar.json', import.meta.url), 'utf8'))
     ]

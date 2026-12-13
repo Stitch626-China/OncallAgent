@@ -37,21 +37,16 @@ curl.exe -i http://127.0.0.1:8081/health
 curl.exe -i http://127.0.0.1:8081/config/check
 ```
 
-## 文档符号链接
+## 设计文档同步
 
-文档站通过 `docs/openspec` 相对链接读取设计正文。启用 Windows Developer Mode，并在检出仓库前设置：
+文档站直接读取仓库根目录的 `openspec`，不需要符号链接，也不要求 Developer Mode。修改设计文档后执行：
 
-```bat
-git config --global core.symlinks true
+```bash
+npm run wiki:sync
+npm run docs:build
 ```
 
-如果已有 checkout 把该链接保存为普通文本文件，先确认 `docs/openspec` 的类型和内容。只删除错误的普通文本占位文件，再在仓库根目录重建链接：
-
-```bat
-mklink /D docs\openspec ..\openspec
-```
-
-如果创建链接提示权限不足，可在管理员命令提示符执行。确认路径指向仓库的 openspec 目录后运行 `npm run docs:build`。
+`npm run wiki:sync` 生成 `docs/changes` 与 `docs/.vitepress/wiki-sidebar.json`；`scripts/check.sh` 会校验生成物无漂移、构建产物包含设计正文。
 
 ## 检查与开发数据
 

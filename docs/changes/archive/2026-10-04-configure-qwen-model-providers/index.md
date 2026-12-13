@@ -9,16 +9,16 @@ archivedDate: 2026-10-04
 
 ## 功能概述
 
-<!--@include: ../../../openspec/changes/archive/2026-10-04-configure-qwen-model-providers/proposal.md-->
+<!--@include: ../../../../openspec/changes/archive/2026-10-04-configure-qwen-model-providers/proposal.md-->
 
 ## 设计
 
-<!--@include: ../../../openspec/changes/archive/2026-10-04-configure-qwen-model-providers/design.md-->
+<!--@include: ../../../../openspec/changes/archive/2026-10-04-configure-qwen-model-providers/design.md-->
 
 ## 实现检查
 
-<!--@include: ../../../openspec/changes/archive/2026-10-04-configure-qwen-model-providers/tasks.md-->
+<!--@include: ../../../../openspec/changes/archive/2026-10-04-configure-qwen-model-providers/tasks.md-->
 
 ## 规格 p06-configure-qwen-model-providers
 
-<!--@include: ../../../openspec/changes/archive/2026-10-04-configure-qwen-model-providers/specs/p06-configure-qwen-model-providers/spec.md-->
+<!--@include: ../../../../openspec/changes/archive/2026-10-04-configure-qwen-model-providers/specs/p06-configure-qwen-model-providers/spec.md-->

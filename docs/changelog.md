@@ -9,7 +9,39 @@
 - 删除或弃用的能力标注“已移除”并说明替代路径，不保留无用的旧说明。
 - 涉及接口契约或数据库结构变化时，同步更新 README、共享契约与迁移文件。
 
+## 2026-12-13
+
+### 诊断与案例归档
+
+- 诊断与自动案例增加可逆 `archivedAt` 归档：仅终态诊断可归档，归档/取消归档同步两者；证据链、任务、事件、知识文档与向量保持不变。
+- 诊断历史与案例库默认隐藏归档项，支持 `includeArchived=true` 查看；新增 `POST /aiops/diagnostics/{id}:archive` 与 `:unarchive`。
+- 归档不修改 `updatedAt`，重复操作幂等；无数据库迁移，`archivedAt` 存于资源 JSON。
+- 影响：`DiagnosisService`、`Store`、`ApiController`、共享契约与 OpenAPI、AIOps 前端与测试。
+- 验证入口：`mvn -q clean test`、`npm run contracts:test`、`npm run frontend:test`、`npm run docs:build`。
+
+### 设计文档链路修复与 OpenSpec 中文说明
+
+- 修复设计记录页面只有标题、没有正文：删除被 Git 跟踪为普通文件的 `docs/openspec`，`scripts/sync-wiki.mjs` 改为直接读取仓库根 `openspec`，include 相对路径上溯 4 级。
+- 移除符号链接校验，主规格与 delta 规格比较前统一 CRLF/LF，避免 Windows 环境与跨平台换行误报。
+- `scripts/check.sh` 增加生成物漂移检查（重导出 OpenAPI 与 wiki 后文件哈希不变）和构建断言（每个设计页面必须含 `id="why"`）。
+- 新增[OpenSpec 使用说明](/openspec-workflow)，给出 change / capability / delta / archive 等英文标识的中文对照、日常命令与写作要求；README、文档首页、侧栏与 AGENTS 文档职责同步挂链。
+- 影响：仅文档、生成脚本与检查脚本，无接口、配置与数据变化。
+- 验证入口：`npm run wiki:sync`、`npm run docs:build`、`bash scripts/check.sh`。
+
+### 最小持续集成
+
+- 新增 `.github/workflows/ci.yml`：`push`、`pull_request` 与手动触发，安装 JDK 17、Node.js 22 后执行 `bash scripts/check.sh`。
+- 复用同一脚本，覆盖后端测试、契约校验、前端测试与构建、OpenSpec 校验、OpenAPI/wiki 生成物漂移、文档构建、Compose 配置与 `git diff --check`。
+- 影响：仅 CI 配置，无代码、接口与数据变化。
+- 验证入口：GitHub Actions 的 CI 工作流。
+
 ## 2026-12-11
+
+### 待改动清单建档
+
+- 新增 `docs/backlog.md`，记录已确认的诊断/案例删除或归档、报告落库去重、前端传输层统一、异常日志、测试拆分与单库参数收敛事项。
+- 仅文档，无代码行为变化；结构性改动后续按 AGENTS 约定走 OpenSpec。
+- 验证入口：`npm run docs:build`。
 
 ### SSE 心跳与诊断轮询优化 `ca1b29f`
 

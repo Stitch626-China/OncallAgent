@@ -9,16 +9,16 @@ archivedDate: 2026-10-04
 
 ## 功能概述
 
-<!--@include: ../../../openspec/changes/archive/2026-10-04-manage-chat-sessions/proposal.md-->
+<!--@include: ../../../../openspec/changes/archive/2026-10-04-manage-chat-sessions/proposal.md-->
 
 ## 设计
 
-<!--@include: ../../../openspec/changes/archive/2026-10-04-manage-chat-sessions/design.md-->
+<!--@include: ../../../../openspec/changes/archive/2026-10-04-manage-chat-sessions/design.md-->
 
 ## 实现检查
 
-<!--@include: ../../../openspec/changes/archive/2026-10-04-manage-chat-sessions/tasks.md-->
+<!--@include: ../../../../openspec/changes/archive/2026-10-04-manage-chat-sessions/tasks.md-->
 
 ## 规格 p14-manage-chat-sessions
 
-<!--@include: ../../../openspec/changes/archive/2026-10-04-manage-chat-sessions/specs/p14-manage-chat-sessions/spec.md-->
+<!--@include: ../../../../openspec/changes/archive/2026-10-04-manage-chat-sessions/specs/p14-manage-chat-sessions/spec.md-->
