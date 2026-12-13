@@ -39,6 +39,7 @@ export const useAiopsStore = defineStore("aiops", () => {
   const historyHasMore = ref(false);
   const historyNextOffset = ref<number | null>(null);
   const isLoadingMoreHistory = ref(false);
+  const showArchived = ref(false);
 
   function reportError(error: unknown): void {
     const message = toUserFacingError(error);
@@ -56,7 +57,11 @@ export const useAiopsStore = defineStore("aiops", () => {
   }
 
   async function reloadHistory(): Promise<void> {
-    const response = await client.listDiagnostics({ limit: HISTORY_PAGE_SIZE, offset: 0 });
+    const response = await client.listDiagnostics({
+      limit: HISTORY_PAGE_SIZE,
+      offset: 0,
+      includeArchived: showArchived.value
+    });
     history.value = sortHistory(response.items);
     historyHasMore.value = response.hasMore;
     historyNextOffset.value = response.nextOffset;
@@ -69,7 +74,8 @@ export const useAiopsStore = defineStore("aiops", () => {
     try {
       const response = await client.listDiagnostics({
         limit: HISTORY_PAGE_SIZE,
-        offset: historyNextOffset.value
+        offset: historyNextOffset.value,
+        includeArchived: showArchived.value
       });
       const known = new Set(history.value.map((item) => item.id));
       history.value = sortHistory([
@@ -100,7 +106,38 @@ export const useAiopsStore = defineStore("aiops", () => {
   }
 
   async function reloadDiagnosticCases(): Promise<void> {
-    diagnosticCases.value = (await client.listDiagnosticCases()).items;
+    diagnosticCases.value = (
+      await client.listDiagnosticCases({ includeArchived: showArchived.value })
+    ).items;
+  }
+
+  async function setShowArchived(value: boolean): Promise<void> {
+    const previous = showArchived.value;
+    showArchived.value = value;
+    try {
+      await Promise.all([reloadHistory(), reloadDiagnosticCases()]);
+    } catch (error) {
+      showArchived.value = previous;
+      reportError(error);
+      throw error;
+    }
+  }
+
+  async function setArchived(diagnosticId: string, archived: boolean): Promise<void> {
+    try {
+      const result = archived
+        ? await client.archiveDiagnostic(diagnosticId)
+        : await client.unarchiveDiagnostic(diagnosticId);
+      if (activeTask.value?.id === diagnosticId)
+        activeTask.value = { ...activeTask.value, archivedAt: result.archivedAt };
+      const chain = evidenceChain.value;
+      if (chain?.task.id === diagnosticId)
+        evidenceChain.value = { ...chain, task: { ...chain.task, archivedAt: result.archivedAt } };
+      await Promise.all([reloadHistory(), reloadDiagnosticCases()]);
+    } catch (error) {
+      reportError(error);
+      throw error;
+    }
   }
 
   async function loadEvidenceChain(diagnosticId: string): Promise<void> {
@@ -127,6 +164,7 @@ export const useAiopsStore = defineStore("aiops", () => {
     historyHasMore.value = false;
     historyNextOffset.value = null;
     isLoadingMoreHistory.value = false;
+    showArchived.value = false;
   }
 
   async function runDiagnostic(
@@ -200,6 +238,7 @@ export const useAiopsStore = defineStore("aiops", () => {
     isLoadingMoreHistory,
     isRunning,
     liveEvents,
+    showArchived,
     initialize: async (): Promise<void> => {
       isLoading.value = true;
       errorMessage.value = null;
@@ -229,6 +268,9 @@ export const useAiopsStore = defineStore("aiops", () => {
       }
     },
     diagnoseAlert,
+    archiveDiagnostic: (diagnosticId: string) => setArchived(diagnosticId, true),
+    unarchiveDiagnostic: (diagnosticId: string) => setArchived(diagnosticId, false),
+    setShowArchived,
     loadMoreHistory,
     refreshActiveAlerts: reloadActiveAlerts,
     refreshDiagnosticCases: reloadDiagnosticCases,

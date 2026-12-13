@@ -469,7 +469,11 @@ public class ApiController {
               ok(
                   req,
                   res,
-                  diagnosis.list(owner, intParam(req, "limit", 50), intParam(req, "offset", 0)));
+                  diagnosis.list(
+                      owner,
+                      intParam(req, "limit", 50),
+                      intParam(req, "offset", 0),
+                      "true".equals(req.getParameter("includeArchived"))));
               return;
             }
           }
@@ -484,6 +488,14 @@ public class ApiController {
               return;
             }
             if (p.length == 3 && method.equals("POST")) {
+              if (task.endsWith(":unarchive")) {
+                ok(req, res, diagnosis.archive(owner, task.replace(":unarchive", ""), false));
+                return;
+              }
+              if (task.endsWith(":archive")) {
+                ok(req, res, diagnosis.archive(owner, task.replace(":archive", ""), true));
+                return;
+              }
               if (task.endsWith(":stream")) {
                 task = task.replace(":stream", "");
                 diagnosis.get(owner, task);
@@ -533,7 +545,14 @@ public class ApiController {
           }
         }
         if (p[1].equals("diagnostic-cases") && method.equals("GET")) {
-          if (p.length == 2) ok(req, res, obj("items", diagnosis.cases(owner)));
+          if (p.length == 2)
+            ok(
+                req,
+                res,
+                obj(
+                    "items",
+                    diagnosis.cases(
+                        owner, "true".equals(req.getParameter("includeArchived")))));
           else if (p.length == 3) ok(req, res, store.get("case", owner, p[2]));
           else throw new ApiException("BUSINESS_NOT_FOUND");
           return;

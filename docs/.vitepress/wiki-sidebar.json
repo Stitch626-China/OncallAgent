@@ -113,6 +113,10 @@
       {
         "text": "Agentic RAG与审计",
         "link": "/changes/archive/2026-10-04-stream-agentic-rag-chat-and-audit-tools/"
+      },
+      {
+        "text": "诊断历史归档过滤",
+        "link": "/changes/archive/2026-12-13-p28-archive-aiops-diagnostics/"
       }
     ]
   }

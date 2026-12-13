@@ -3755,6 +3755,14 @@
               "minimum": 0,
               "default": 0
             }
+          },
+          {
+            "name": "includeArchived",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
           }
         ],
         "responses": {
@@ -3831,6 +3839,16 @@
         "security": [
           {
             "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "includeArchived",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
           }
         ],
         "responses": {
@@ -4155,6 +4173,158 @@
               "text/event-stream": {
                 "schema": {
                   "$ref": "#/components/schemas/SseEvent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request parameters are invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "You do not have permission to access this resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The requested operation conflicts with the current resource state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The system could not complete the request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/aiops/diagnostics/{diagnosticId}:archive": {
+      "post": {
+        "operationId": "archiveAiopsDiagnostic",
+        "summary": "Archive a terminal AIOps diagnostic and its case",
+        "tags": [
+          "aiops"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiopsDiagnosticArchiveResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request parameters are invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "You do not have permission to access this resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The requested operation conflicts with the current resource state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "The system could not complete the request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/aiops/diagnostics/{diagnosticId}:unarchive": {
+      "post": {
+        "operationId": "unarchiveAiopsDiagnostic",
+        "summary": "Restore an archived AIOps diagnostic and its case",
+        "tags": [
+          "aiops"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiopsDiagnosticArchiveResponse"
                 }
               }
             }
@@ -6347,7 +6517,8 @@
           "resultPayload",
           "createdAt",
           "updatedAt",
-          "completedAt"
+          "completedAt",
+          "archivedAt"
         ],
         "properties": {
           "id": {
@@ -6387,6 +6558,12 @@
               "null"
             ]
           },
+          "archivedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "reports": {
             "type": "array",
             "items": {
@@ -6420,6 +6597,24 @@
           }
         }
       },
+      "AiopsDiagnosticArchiveResponse": {
+        "type": "object",
+        "required": [
+          "taskId",
+          "archivedAt"
+        ],
+        "properties": {
+          "taskId": {
+            "type": "string"
+          },
+          "archivedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
       "AiopsDiagnosticCase": {
         "type": "object",
         "required": [
@@ -6436,7 +6631,8 @@
           "remediation",
           "summary",
           "evidenceIds",
-          "createdAt"
+          "createdAt",
+          "archivedAt"
         ],
         "properties": {
           "id": {
@@ -6486,6 +6682,12 @@
           },
           "createdAt": {
             "type": "string"
+          },
+          "archivedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },

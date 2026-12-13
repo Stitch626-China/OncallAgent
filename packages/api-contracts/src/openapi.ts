@@ -765,6 +765,11 @@ export const OPENAPI_CONTRACT = {
             name: "offset",
             in: "query",
             schema: { type: "integer", minimum: 0, default: 0 }
+          },
+          {
+            name: "includeArchived",
+            in: "query",
+            schema: { type: "boolean", default: false }
           }
         ],
         responses: {
@@ -779,6 +784,11 @@ export const OPENAPI_CONTRACT = {
         summary: "List current user's structured AIOps diagnosis cases",
         tags: ["aiops"],
         security: bearerSecurity,
+        parameters: [{
+          name: "includeArchived",
+          in: "query",
+          schema: { type: "boolean", default: false }
+        }],
         responses: {
           "200": okResponse("#/components/schemas/AiopsDiagnosticCaseListResponse"),
           ...protectedErrorResponses
@@ -839,6 +849,30 @@ export const OPENAPI_CONTRACT = {
             description: "SSE stream of AIOps diagnostic events",
             content: eventStreamContent
           },
+          ...protectedErrorResponses
+        }
+      }
+    },
+    "/aiops/diagnostics/{diagnosticId}:archive": {
+      post: {
+        operationId: "archiveAiopsDiagnostic",
+        summary: "Archive a terminal AIOps diagnostic and its case",
+        tags: ["aiops"],
+        security: bearerSecurity,
+        responses: {
+          "200": okResponse("#/components/schemas/AiopsDiagnosticArchiveResponse"),
+          ...protectedErrorResponses
+        }
+      }
+    },
+    "/aiops/diagnostics/{diagnosticId}:unarchive": {
+      post: {
+        operationId: "unarchiveAiopsDiagnostic",
+        summary: "Restore an archived AIOps diagnostic and its case",
+        tags: ["aiops"],
+        security: bearerSecurity,
+        responses: {
+          "200": okResponse("#/components/schemas/AiopsDiagnosticArchiveResponse"),
           ...protectedErrorResponses
         }
       }
@@ -1820,7 +1854,8 @@ export const OPENAPI_CONTRACT = {
           "resultPayload",
           "createdAt",
           "updatedAt",
-          "completedAt"
+          "completedAt",
+          "archivedAt"
         ],
         properties: {
           id: { type: "string" },
@@ -1832,6 +1867,7 @@ export const OPENAPI_CONTRACT = {
           createdAt: { type: "string" },
           updatedAt: { type: "string" },
           completedAt: { type: ["string", "null"] },
+          archivedAt: { type: ["string", "null"] },
           reports: {
             type: "array",
             items: { $ref: "#/components/schemas/AiopsDiagnosticReport" }
@@ -1850,11 +1886,19 @@ export const OPENAPI_CONTRACT = {
           nextOffset: { type: ["integer", "null"] }
         }
       },
+      AiopsDiagnosticArchiveResponse: {
+        type: "object",
+        required: ["taskId", "archivedAt"],
+        properties: {
+          taskId: { type: "string" },
+          archivedAt: { type: ["string", "null"] }
+        }
+      },
       AiopsDiagnosticCase: {
         type: "object",
-        required: ["id", "ownerUserId", "taskId", "reportId", "documentId", "indexTaskId", "alertName", "service", "keywords", "rootCause", "remediation", "summary", "evidenceIds", "createdAt"],
+        required: ["id", "ownerUserId", "taskId", "reportId", "documentId", "indexTaskId", "alertName", "service", "keywords", "rootCause", "remediation", "summary", "evidenceIds", "createdAt", "archivedAt"],
         properties: {
-          id: { type: "string" }, ownerUserId: { type: "string" }, taskId: { type: "string" }, reportId: { type: "string" }, documentId: { type: "string" }, indexTaskId: { type: "string" }, alertName: { type: "string" }, service: { type: "string" }, keywords: { type: "array", items: { type: "string" } }, rootCause: { type: "string" }, remediation: { type: "string" }, summary: { type: "string" }, evidenceIds: { type: "array", items: { type: "string" } }, createdAt: { type: "string" }
+          id: { type: "string" }, ownerUserId: { type: "string" }, taskId: { type: "string" }, reportId: { type: "string" }, documentId: { type: "string" }, indexTaskId: { type: "string" }, alertName: { type: "string" }, service: { type: "string" }, keywords: { type: "array", items: { type: "string" } }, rootCause: { type: "string" }, remediation: { type: "string" }, summary: { type: "string" }, evidenceIds: { type: "array", items: { type: "string" } }, createdAt: { type: "string" }, archivedAt: { type: ["string", "null"] }
         }
       },
       AiopsDiagnosticCaseListResponse: {

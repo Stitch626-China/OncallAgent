@@ -50,6 +50,10 @@ const lifecycleText = computed(() => {
   if (aiops.activeTask?.status === "succeeded") return "已完成";
   return "已就绪";
 });
+const canArchive = computed(() =>
+  ["succeeded", "failed", "cancelled"].includes(aiops.activeTask?.status ?? "")
+);
+const archiveLabel = computed(() => (aiops.activeTask?.archivedAt ? "取消归档" : "归档"));
 
 onMounted(() => {
   void aiops.initialize().catch(() => undefined);
@@ -86,11 +90,23 @@ function diagnoseAlert(alert: Parameters<typeof aiops.diagnoseAlert>[0]): void {
 function openCaseDocument(documentId: string): void {
   void router.push({ name: "knowledge", query: { documentId } });
 }
+
+function toggleArchive(): void {
+  const task = aiops.activeTask;
+  if (task === null) return;
+  run(() =>
+    task.archivedAt ? aiops.unarchiveDiagnostic(task.id) : aiops.archiveDiagnostic(task.id)
+  );
+}
+
+function toggleShowArchived(): void {
+  run(() => aiops.setShowArchived(!aiops.showArchived));
+}
 </script>
 
 <template>
   <section class="aiops-view" :class="{ 'aiops-view--reading': reportExpanded }" aria-label="智能诊断工作区">
-    <header class="aiops-view__hero ui-page-heading"><div><h2>诊断中心</h2><p :title="activeTitle">{{ activeTitle }}</p></div><div class="aiops-view__hero-status"><AsyncStatusBadge :status="activeStatus"  /></div></header>
+    <header class="aiops-view__hero ui-page-heading"><div><h2>诊断中心</h2><p :title="activeTitle">{{ activeTitle }}</p></div><div class="aiops-view__hero-status"><span v-if="aiops.activeTask?.archivedAt" class="aiops-view__archived">已归档</span><button v-if="canArchive" type="button" class="aiops-view__archive" :disabled="aiops.isRunning" @click="toggleArchive">{{ archiveLabel }}</button><AsyncStatusBadge :status="activeStatus"  /></div></header>
 
     <AppLoadingState v-if="aiops.isLoading && aiops.history.length === 0" label="正在加载诊断历史" />
     <AppErrorState v-else-if="aiops.errorMessage && aiops.history.length === 0" :can-retry="true" :message="aiops.errorMessage" @retry="run(aiops.initialize)" />
@@ -106,7 +122,7 @@ function openCaseDocument(documentId: string): void {
           @diagnose="diagnoseAlert"
           @refresh="run(aiops.refreshActiveAlerts)"
         />
-        <AiopsHistory v-show="sourceTab === 'history'" :active-diagnostic-id="aiops.activeDiagnosticId" :has-more="aiops.historyHasMore" :is-loading-more="aiops.isLoadingMoreHistory" :tasks="aiops.history" @load-more="run(aiops.loadMoreHistory)" @select="selectDiagnostic" />
+        <AiopsHistory v-show="sourceTab === 'history'" :active-diagnostic-id="aiops.activeDiagnosticId" :has-more="aiops.historyHasMore" :is-loading-more="aiops.isLoadingMoreHistory" :show-archived="aiops.showArchived" :tasks="aiops.history" @load-more="run(aiops.loadMoreHistory)" @select="selectDiagnostic" @toggle-archived="toggleShowArchived" />
       </aside>
 
       <main class="aiops-view__center" aria-label="实时诊断">
@@ -131,7 +147,7 @@ function openCaseDocument(documentId: string): void {
 
       <aside class="aiops-view__right" aria-label="执行链与工具调用">
         <div class="ui-tabs aiops-view__inspector-tabs" aria-label="诊断资料"><button type="button" :class="{ 'is-active': inspectorTab === 'chain' }" :aria-pressed="inspectorTab === 'chain'" @click="inspectorTab = 'chain'"><GitBranch :size="14" />执行与证据</button><button type="button" :class="{ 'is-active': inspectorTab === 'cases' }" :aria-pressed="inspectorTab === 'cases'" @click="inspectorTab = 'cases'">案例<span>{{ aiops.diagnosticCases.length }}</span></button></div><div class="aiops-view__inspector-body"><AiopsEvidenceChain v-show="inspectorTab === 'chain'" :chain="aiops.evidenceChain" />
-        <AiopsCaseLibrary v-show="inspectorTab === 'cases'" :cases="aiops.diagnosticCases" @open-document="openCaseDocument" @select="selectDiagnostic" /></div>
+        <AiopsCaseLibrary v-show="inspectorTab === 'cases'" :cases="aiops.diagnosticCases" :show-archived="aiops.showArchived" @open-document="openCaseDocument" @select="selectDiagnostic" @toggle-archived="toggleShowArchived" /></div>
       </aside>
     </div>
   </section>
@@ -140,6 +156,8 @@ function openCaseDocument(documentId: string): void {
 <style scoped>
 .aiops-view { background: var(--canvas); display: grid; gap: 1.15rem; grid-template-rows: auto minmax(0, 1fr); height: 100%; min-height: 0; overflow: hidden; padding: 1.8rem 1.6rem; }
 .aiops-view__hero { min-width: 0; }.aiops-view__hero > div:first-child { min-width: 0; }.aiops-view__hero p { max-width: 52rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.aiops-view__hero-status { align-items: center; display: flex; flex-shrink: 0; gap: 0.8rem; }
+.aiops-view__archived { color: var(--text-tertiary); font-size: var(--text-small); }
+.aiops-view__archive { color: var(--accent-strong); font-size: var(--text-small); padding: 0.3rem 0.5rem; }
 .aiops-view__console { display: grid; gap: 1rem; grid-template-columns: 16.5rem minmax(0, 1fr) 18.5rem; min-height: 0; overflow: hidden; }
 .aiops-view__left, .aiops-view__center, .aiops-view__right { background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--radius-lg); min-height: 0; min-width: 0; overflow: hidden; }
 .aiops-view__left { overflow-y: auto; }.aiops-view__source-tabs { border-bottom: 1px solid var(--line); padding: 0.5rem 0.6rem 0; }.aiops-view__source-tabs button { flex: 1; justify-content: center; }

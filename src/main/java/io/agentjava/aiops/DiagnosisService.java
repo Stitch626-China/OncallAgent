@@ -83,12 +83,44 @@ public class DiagnosisService {
   }
 
   public Map<String, Object> list(String owner, int limit, int offset) {
+    return list(owner, limit, offset, false);
+  }
+
+  public Map<String, Object> list(
+      String owner, int limit, int offset, boolean includeArchived) {
     int size = Math.max(1, Math.min(200, limit)), start = Math.max(0, offset);
-    var rows = store.page("diagnostic", owner, "", "$.updatedAt", size + 1, start);
+    var rows =
+        store.page(
+            "diagnostic",
+            owner,
+            "",
+            "$.updatedAt",
+            size + 1,
+            start,
+            includeArchived ? "" : "json_extract(data,'$.archivedAt') IS NULL");
     boolean hasMore = rows.size() > size;
     var items = hasMore ? rows.subList(0, size) : rows;
     return obj(
         "items", items, "hasMore", hasMore, "nextOffset", hasMore ? start + items.size() : null);
+  }
+
+  public synchronized Map<String, Object> archive(
+      String owner, String task, boolean archived) {
+    var t = store.get("diagnostic", owner, task);
+    if (!Set.of("succeeded", "failed", "cancelled").contains(s(t, "status")))
+      throw new ApiException("BUSINESS_CONFLICT");
+    String current = s(t, "archivedAt");
+    String value = archived ? (current.isBlank() ? now() : current) : null;
+    return store.inTransaction(
+        () -> {
+          t.put("archivedAt", value);
+          store.put("diagnostic", owner, "", t);
+          for (var c : store.list("case", owner, task)) {
+            c.put("archivedAt", value);
+            store.put("case", owner, task, c);
+          }
+          return obj("taskId", task, "archivedAt", value);
+        });
   }
 
   public Map<String, Object> chain(String owner, String id) {
@@ -872,10 +904,19 @@ public class DiagnosisService {
             report.get("evidenceIds"),
             "createdAt",
             now());
+    var latest = store.get("diagnostic", owner, task);
+    c.put("archivedAt", latest.get("archivedAt"));
     return store.put("case", owner, task, c);
   }
 
   public List<Map<String, Object>> cases(String owner) {
-    return store.list("case", owner, null);
+    return cases(owner, false);
+  }
+
+  public List<Map<String, Object>> cases(String owner, boolean includeArchived) {
+    var all = store.list("case", owner, null);
+    return includeArchived
+        ? all
+        : all.stream().filter(c -> s(c, "archivedAt").isBlank()).toList();
   }
 }

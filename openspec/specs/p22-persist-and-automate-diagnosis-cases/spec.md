@@ -2,7 +2,9 @@
 
 ## Purpose
 在Java与AgentScope工作台中提供诊断案例自动沉淀与知识闭环，采用统一HTTP/SSE协议。
+
 ## Requirements
+
 ### Requirement: P22 案例知识闭环
 
 系统 SHALL 成功且有报告才由独立持久case任务幂等保存结构化案例和diagnostic-case Markdown并正常索引；保留诊断/report/evidence metadata；legacy手动路径只创建文档及任务，重复冲突，不创建结构化case。
@@ -29,3 +31,22 @@
 
 - **WHEN** 开发者查阅本功能的实现与验证入口
 - **THEN** 文档包含可定位的实现路径和验证命令，页面的正文引用有效
+
+### Requirement: P22 案例归档联动
+
+系统 SHALL 让结构化案例的归档状态跟随其诊断：归档诊断时同步写入案例 `archivedAt`，取消归档时同步清空；SHALL NOT 删除或停用案例派生的知识文档、索引与向量。
+
+#### Scenario: 归档诊断联动案例
+
+- **WHEN** 诊断归档且其结构化案例已存在
+- **THEN** 案例 `archivedAt` 同步写入，默认案例列表不再显示该案例
+
+#### Scenario: 取消归档联动案例
+
+- **WHEN** 已归档诊断取消归档
+- **THEN** 对应案例 `archivedAt` 清空，案例列表恢复显示
+
+#### Scenario: 归档后继续检索案例知识
+
+- **WHEN** 案例因诊断归档而隐藏
+- **THEN** 案例派生的知识文档、索引和向量保持可用，聊天检索与引用行为不变

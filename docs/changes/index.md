@@ -29,3 +29,4 @@
 - [本地基础设施](/changes/archive/2026-10-04-setup-local-infrastructure-and-milvus/)
 - [SQLite迁移与存储](/changes/archive/2026-10-04-setup-sqlite-repository-foundation/)
 - [Agentic RAG与审计](/changes/archive/2026-10-04-stream-agentic-rag-chat-and-audit-tools/)
+- [诊断历史归档过滤](/changes/archive/2026-12-13-p28-archive-aiops-diagnostics/)

@@ -5,12 +5,13 @@ import type { AiopsDiagnosticSummary } from "@agent-java/api-contracts";
 
 import AsyncStatusBadge from "./AsyncStatusBadge.vue";
 
-defineEmits<{ select: [diagnosticId: string]; "load-more": [] }>();
+defineEmits<{ select: [diagnosticId: string]; "load-more": []; "toggle-archived": [] }>();
 defineProps<{
   readonly activeDiagnosticId: string | null;
   readonly tasks: readonly AiopsDiagnosticSummary[];
   readonly hasMore?: boolean;
   readonly isLoadingMore?: boolean;
+  readonly showArchived?: boolean;
 }>();
 
 function taskDate(value: string): string {
@@ -20,10 +21,10 @@ function taskDate(value: string): string {
 
 <template>
   <aside class="aiops-history" aria-label="诊断历史">
-    <header><p>诊断历史</p><Activity :size="16" aria-hidden="true" /></header>
+    <header><p>诊断历史</p><div class="aiops-history__actions"><button type="button" class="aiops-history__filter" :aria-pressed="showArchived" @click="$emit('toggle-archived')">{{ showArchived ? "隐藏已归档" : "显示已归档" }}</button><Activity :size="16" aria-hidden="true" /></div></header>
     <p v-if="tasks.length === 0" class="aiops-history__empty">还没有诊断记录。</p>
     <ul v-else>
-      <li v-for="task in tasks" :key="task.id"><button type="button" :aria-current="task.id === activeDiagnosticId ? 'page' : undefined" :class="{ 'aiops-history__task--active': task.id === activeDiagnosticId }" @click="$emit('select', task.id)"><span><strong>{{ task.query }}</strong><small>{{ taskDate(task.updatedAt) }}</small></span><AsyncStatusBadge :status="task.status" compact /></button></li>
+      <li v-for="task in tasks" :key="task.id"><button type="button" :aria-current="task.id === activeDiagnosticId ? 'page' : undefined" :class="{ 'aiops-history__task--active': task.id === activeDiagnosticId }" @click="$emit('select', task.id)"><span><strong>{{ task.query }}</strong><small>{{ task.archivedAt ? "已归档 · " : "" }}{{ taskDate(task.updatedAt) }}</small></span><AsyncStatusBadge :status="task.status" compact /></button></li>
     </ul>
     <button v-if="hasMore" type="button" class="aiops-history__more" :disabled="isLoadingMore" @click="$emit('load-more')">{{ isLoadingMore ? "加载中…" : "加载更多" }}</button>
   </aside>
@@ -33,6 +34,9 @@ function taskDate(value: string): string {
 .aiops-history { border-top: 1px solid var(--line); min-width: 0; }
 header { align-items: center; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; min-height: 3.2rem; padding: 0 0.85rem; }
 header p { color: var(--text-secondary); font-size: var(--text-small); font-weight: 600; margin: 0; }
+.aiops-history__actions { align-items: center; display: flex; gap: 0.5rem; }
+.aiops-history__filter { color: var(--text-tertiary); font-size: var(--text-small); padding: 0.2rem; }
+.aiops-history__filter[aria-pressed="true"] { color: var(--accent-strong); }
 .aiops-history__empty { color: var(--text-tertiary); font-size: var(--text-small); margin: 1rem; }
 ul { list-style: none; margin: 0; padding: 0.35rem; }
 li button { align-items: center; border-left: 2px solid transparent; border-radius: 4px; color: var(--text-secondary); display: flex; gap: 0.5rem; justify-content: space-between; min-height: 3.6rem; padding: 0.5rem; text-align: left; width: 100%; }

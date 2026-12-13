@@ -21,6 +21,7 @@ export interface AiopsDiagnosticSummary {
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly completedAt: string | null;
+  readonly archivedAt: string | null;
   readonly reports?: readonly AiopsDiagnosticReport[];
   readonly backgroundJob?: BackgroundJob;
 }
@@ -108,6 +109,21 @@ export interface AiopsDiagnosticHistoryResponse {
   readonly nextOffset: number | null;
 }
 
+export interface ListAiopsDiagnosticsOptions {
+  readonly limit?: number;
+  readonly offset?: number;
+  readonly includeArchived?: boolean;
+}
+
+export interface ListAiopsDiagnosticCasesOptions {
+  readonly includeArchived?: boolean;
+}
+
+export interface AiopsDiagnosticArchiveResponse {
+  readonly taskId: string;
+  readonly archivedAt: string | null;
+}
+
 export interface AiopsDiagnosticCase {
   readonly id: string;
   readonly ownerUserId: string;
@@ -123,6 +139,7 @@ export interface AiopsDiagnosticCase {
   readonly summary: string;
   readonly evidenceIds: readonly string[];
   readonly createdAt: string;
+  readonly archivedAt: string | null;
 }
 
 export interface AiopsDiagnosticCaseListResponse {

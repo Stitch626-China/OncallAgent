@@ -20,6 +20,7 @@ const task = (overrides: Partial<AiopsDiagnosticSummary> = {}): AiopsDiagnosticS
   createdAt: "2026-07-10T00:00:00.000Z",
   updatedAt: "2026-07-10T00:00:00.000Z",
   completedAt: null,
+  archivedAt: null,
   reports: [],
   ...overrides
 });
@@ -205,10 +206,60 @@ describe("AIOps store", () => {
     expect(store.history.map((item) => item.id)).toEqual(["newer", "older"]);
     expect(store.historyHasMore).toBe(false);
   });
+
+  it("toggles archived filtering and refreshes history and cases", async () => {
+    const client = fakeClient();
+    const requested: boolean[] = [];
+    client.listDiagnostics = async (options = {}) => {
+      requested.push(options.includeArchived ?? false);
+      return { items: [], hasMore: false, nextOffset: null };
+    };
+    client.listDiagnosticCases = async (options = {}) => {
+      requested.push(options.includeArchived ?? false);
+      return { items: [] };
+    };
+    setAiopsClientFactoryForTests(() => client);
+    setActivePinia(createPinia());
+    const store = useAiopsStore();
+
+    await store.initialize();
+    await store.setShowArchived(true);
+
+    expect(store.showArchived).toBe(true);
+    expect(requested.filter(Boolean).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("archives the active diagnostic and leaves local state unchanged on failure", async () => {
+    const client = fakeClient();
+    client.getEvidenceChain = async () => ({
+      ...chain(),
+      task: task({ status: "succeeded", archivedAt: null })
+    });
+    client.archiveDiagnostic = async (diagnosticId) => ({
+      taskId: diagnosticId,
+      archivedAt: "2026-07-12T00:00:00Z"
+    });
+    setAiopsClientFactoryForTests(() => client);
+    setActivePinia(createPinia());
+    const store = useAiopsStore();
+
+    await store.initialize();
+    await store.selectDiagnostic("diagnostic_1");
+    await store.archiveDiagnostic("diagnostic_1");
+    expect(store.activeTask?.archivedAt).toBe("2026-07-12T00:00:00Z");
+
+    client.unarchiveDiagnostic = async () => {
+      throw new Error("archive failed");
+    };
+    await expect(store.unarchiveDiagnostic("diagnostic_1")).rejects.toThrow();
+    expect(store.activeTask?.archivedAt).toBe("2026-07-12T00:00:00Z");
+    expect(store.errorMessage).not.toBeNull();
+  });
 });
 
 function fakeClient(options: { readonly streamed?: readonly SseEvent[] } = {}): AiopsClient {
   return {
+    archiveDiagnostic: async (diagnosticId) => ({ taskId: diagnosticId, archivedAt: "2026-07-12T00:00:00Z" }),
     createDiagnostic: async () => task(),
     getEvidenceChain: async () => chain(),
     listActiveAlerts: async () => ({ items: [] }),
@@ -216,6 +267,7 @@ function fakeClient(options: { readonly streamed?: readonly SseEvent[] } = {}): 
     listDiagnostics: async () => ({ items: [task()], hasMore: false, nextOffset: null }),
     streamDiagnostic: async function* (): AsyncIterable<SseEvent> {
       for (const event of options.streamed ?? events) yield event;
-    }
+    },
+    unarchiveDiagnostic: async (diagnosticId) => ({ taskId: diagnosticId, archivedAt: null })
   };
 }

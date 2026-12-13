@@ -1336,4 +1336,175 @@ class BackendTest {
     assertTrue(result.references().isEmpty());
     assertEquals(List.of(doc), result.skippedDocumentIds());
   }
+
+  @Test
+  void diagnosticArchiveIsReversibleOwnerScopedAndFiltersLists() {
+    var active = diagnosticRow(alice, "diag_archive_active", "succeeded", "2026-12-10T00:00:00Z");
+    var archived = diagnosticRow(alice, "diag_archive_old", "failed", "2026-12-09T00:00:00Z");
+    var running = diagnosticRow(alice, "diag_archive_running", "running", "2026-12-11T00:00:00Z");
+    store.put("case", alice, s(archived, "id"), caseRow(s(archived, "id")));
+
+    String archivedAt = s(diag.archive(alice, s(archived, "id"), true), "archivedAt");
+    assertFalse(archivedAt.isBlank());
+    assertEquals(archivedAt, s(store.get("case", alice, "case_" + s(archived, "id")), "archivedAt"));
+    assertEquals(archivedAt, s(diag.archive(alice, s(archived, "id"), true), "archivedAt"));
+
+    var visible = maps(diag.list(alice, 50, 0).get("items"));
+    assertTrue(visible.stream().noneMatch(x -> s(x, "id").equals(s(archived, "id"))));
+    assertTrue(
+        maps(diag.list(alice, 50, 0, true).get("items")).stream()
+            .anyMatch(x -> s(x, "id").equals(s(archived, "id"))));
+    assertTrue(diag.cases(alice).isEmpty());
+    assertEquals(1, diag.cases(alice, true).size());
+
+    diag.archive(alice, s(archived, "id"), false);
+    assertTrue(s(store.get("case", alice, "case_" + s(archived, "id")), "archivedAt").isBlank());
+    assertEquals(1, diag.cases(alice).size());
+
+    assertEquals(
+        "BUSINESS_CONFLICT",
+        assertThrows(ApiException.class, () -> diag.archive(alice, s(running, "id"), true)).code);
+    assertEquals(
+        "AUTH_FORBIDDEN",
+        assertThrows(ApiException.class, () -> diag.archive(bob, s(active, "id"), true)).code);
+  }
+
+  @Test
+  void diagnosticArchiveHttpIsOwnerScopedAndIdempotent() throws Exception {
+    var terminal = diagnosticRow(alice, "diag_http_archive", "succeeded", "2026-12-10T00:00:00Z");
+    var running = diagnosticRow(alice, "diag_http_running", "running", "2026-12-11T00:00:00Z");
+    store.put("case", alice, s(terminal, "id"), caseRow(s(terminal, "id")));
+
+    mvc.perform(
+            post("/aiops/diagnostics/" + s(terminal, "id") + ":archive")
+                .header("Authorization", "Bearer " + btoken))
+        .andExpect(status().isForbidden());
+    mvc.perform(post("/aiops/diagnostics/" + s(terminal, "id") + ":archive"))
+        .andExpect(status().isUnauthorized());
+
+    var first =
+        mvc.perform(
+                post("/aiops/diagnostics/" + s(terminal, "id") + ":archive")
+                    .header("Authorization", "Bearer " + token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.archivedAt").isString())
+            .andReturn();
+    String archivedAt =
+        s(map(decode(first.getResponse().getContentAsString()).get("data")), "archivedAt");
+    mvc.perform(
+            post("/aiops/diagnostics/" + s(terminal, "id") + ":archive")
+                .header("Authorization", "Bearer " + token))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.archivedAt").value(archivedAt));
+
+    var defaultList =
+        mvc.perform(get("/aiops/diagnostics").header("Authorization", "Bearer " + token))
+            .andReturn();
+    assertTrue(
+        maps(map(decode(defaultList.getResponse().getContentAsString()).get("data")).get("items"))
+            .stream()
+            .noneMatch(x -> s(x, "id").equals(s(terminal, "id"))));
+    var archivedList =
+        mvc.perform(
+                get("/aiops/diagnostics?includeArchived=true")
+                    .header("Authorization", "Bearer " + token))
+            .andReturn();
+    assertTrue(
+        maps(map(decode(archivedList.getResponse().getContentAsString()).get("data")).get("items"))
+            .stream()
+            .anyMatch(x -> s(x, "id").equals(s(terminal, "id"))));
+
+    var defaultCases =
+        mvc.perform(
+                get("/aiops/diagnostic-cases").header("Authorization", "Bearer " + token))
+            .andReturn();
+    assertTrue(
+        maps(map(decode(defaultCases.getResponse().getContentAsString()).get("data")).get("items"))
+            .isEmpty());
+    var archivedCases =
+        mvc.perform(
+                get("/aiops/diagnostic-cases?includeArchived=true")
+                    .header("Authorization", "Bearer " + token))
+            .andReturn();
+    assertEquals(
+        1,
+        maps(map(decode(archivedCases.getResponse().getContentAsString()).get("data")).get("items"))
+            .size());
+
+    mvc.perform(
+            post("/aiops/diagnostics/" + s(terminal, "id") + ":unarchive")
+                .header("Authorization", "Bearer " + token))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.archivedAt").value(org.hamcrest.Matchers.nullValue()));
+    mvc.perform(
+            post("/aiops/diagnostics/" + s(running, "id") + ":archive")
+                .header("Authorization", "Bearer " + token))
+        .andExpect(status().isConflict());
+  }
+
+  @Test
+  void archivedDiagnosticCaseTaskInheritsArchivedAt() {
+    jobs.stop();
+    String task = "diag_case_late";
+    store.put(
+        "diagnostic",
+        alice,
+        "",
+        obj(
+            "id", task,
+            "query", "归档后案例任务",
+            "status", "succeeded",
+            "inputPayload", obj(),
+            "resultPayload", obj(),
+            "createdAt", now(),
+            "updatedAt", now(),
+            "completedAt", now()));
+    store.put(
+        "report",
+        alice,
+        task,
+        obj(
+            "id", "report_late",
+            "title", "归档案例报告",
+            "content", "报告正文",
+            "payload", obj("keywords", List.of(), "rootCause", "未确认", "remediation", "", "summary", "摘要"),
+            "evidenceIds", List.of(),
+            "createdAt", now()));
+    String archivedAt = s(diag.archive(alice, task, true), "archivedAt");
+    assertEquals(archivedAt, s(diag.persistCase(alice, task), "archivedAt"));
+  }
+
+  private Map<String, Object> diagnosticRow(
+      String owner, String id, String status, String updatedAt) {
+    return store.put(
+        "diagnostic",
+        owner,
+        "",
+        obj(
+            "id", id,
+            "query", "归档测试",
+            "status", status,
+            "inputPayload", obj(),
+            "resultPayload", obj(),
+            "createdAt", updatedAt,
+            "updatedAt", updatedAt,
+            "completedAt", null));
+  }
+
+  private Map<String, Object> caseRow(String task) {
+    return obj(
+        "id", "case_" + task,
+        "taskId", task,
+        "reportId", "report_" + task,
+        "documentId", "doc_" + task,
+        "indexTaskId", "index_" + task,
+        "alertName", "归档案例",
+        "service", "checkout",
+        "keywords", List.of(),
+        "rootCause", "",
+        "remediation", "",
+        "summary", "",
+        "evidenceIds", List.of(),
+        "createdAt", now());
+  }
 }

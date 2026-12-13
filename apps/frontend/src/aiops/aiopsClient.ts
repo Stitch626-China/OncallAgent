@@ -1,4 +1,5 @@
 import type {
+  AiopsDiagnosticArchiveResponse,
   AiopsDiagnosticCaseListResponse,
   BackgroundJob,
   ActiveAlertListResponse,
@@ -6,6 +7,8 @@ import type {
   AiopsDiagnosticHistoryResponse,
   AiopsDiagnosticSummary,
   CreateAiopsDiagnosticRequest,
+  ListAiopsDiagnosticCasesOptions,
+  ListAiopsDiagnosticsOptions,
   SseEvent
 } from "@agent-java/api-contracts";
 
@@ -15,16 +18,15 @@ import { createSseClient } from "../api/sseClient";
 import { API_BASE_URL } from "../config";
 
 export interface AiopsClient {
+  archiveDiagnostic(diagnosticId: string): Promise<AiopsDiagnosticArchiveResponse>;
   cancelBackgroundJob?(jobId: string): Promise<BackgroundJob>;
   createDiagnostic(request: CreateAiopsDiagnosticRequest): Promise<AiopsDiagnosticSummary>;
   getEvidenceChain(diagnosticId: string): Promise<AiopsDiagnosticEvidenceChain>;
   listActiveAlerts(): Promise<ActiveAlertListResponse>;
-  listDiagnosticCases(): Promise<AiopsDiagnosticCaseListResponse>;
-  listDiagnostics(options?: {
-    readonly limit?: number;
-    readonly offset?: number;
-  }): Promise<AiopsDiagnosticHistoryResponse>;
+  listDiagnosticCases(options?: ListAiopsDiagnosticCasesOptions): Promise<AiopsDiagnosticCaseListResponse>;
+  listDiagnostics(options?: ListAiopsDiagnosticsOptions): Promise<AiopsDiagnosticHistoryResponse>;
   streamDiagnostic(diagnosticId: string): AsyncIterable<SseEvent>;
+  unarchiveDiagnostic(diagnosticId: string): Promise<AiopsDiagnosticArchiveResponse>;
 }
 
 export interface CreateAiopsClientOptions {
@@ -44,6 +46,10 @@ export function createAiopsClient(options: CreateAiopsClientOptions = {}): Aiops
   const sse = createSseClient(transportOptions);
 
   return {
+    archiveDiagnostic: (diagnosticId) =>
+      api.request<AiopsDiagnosticArchiveResponse>(`/aiops/diagnostics/${diagnosticId}:archive`, {
+        method: "POST"
+      }),
     cancelBackgroundJob: (jobId) =>
       api.request<BackgroundJob>(`/background-jobs/${jobId}:cancel`, { method: "POST" }),
     createDiagnostic: (request) => api.request<AiopsDiagnosticSummary>("/aiops/diagnostics", {
@@ -53,16 +59,28 @@ export function createAiopsClient(options: CreateAiopsClientOptions = {}): Aiops
     getEvidenceChain: (diagnosticId) =>
       api.request<AiopsDiagnosticEvidenceChain>(`/aiops/diagnostics/${diagnosticId}/evidence-chain`),
     listActiveAlerts: () => api.request<ActiveAlertListResponse>("/aiops/alerts/active"),
-    listDiagnosticCases: () => api.request<AiopsDiagnosticCaseListResponse>("/aiops/diagnostic-cases"),
+    listDiagnosticCases: (options = {}) => {
+      const params = new URLSearchParams();
+      if (options.includeArchived) params.set("includeArchived", "true");
+      const query = params.toString();
+      return api.request<AiopsDiagnosticCaseListResponse>(
+        `/aiops/diagnostic-cases${query.length > 0 ? `?${query}` : ""}`
+      );
+    },
     listDiagnostics: (options = {}) => {
       const params = new URLSearchParams();
       if (options.limit !== undefined) params.set("limit", String(options.limit));
       if (options.offset !== undefined) params.set("offset", String(options.offset));
+      if (options.includeArchived) params.set("includeArchived", "true");
       const query = params.toString();
       return api.request<AiopsDiagnosticHistoryResponse>(
         `/aiops/diagnostics${query.length > 0 ? `?${query}` : ""}`
       );
     },
-    streamDiagnostic: (diagnosticId) => sse.stream(`/aiops/diagnostics/${diagnosticId}:stream`, { method: "POST" })
+    streamDiagnostic: (diagnosticId) => sse.stream(`/aiops/diagnostics/${diagnosticId}:stream`, { method: "POST" }),
+    unarchiveDiagnostic: (diagnosticId) =>
+      api.request<AiopsDiagnosticArchiveResponse>(`/aiops/diagnostics/${diagnosticId}:unarchive`, {
+        method: "POST"
+      })
   };
 }

@@ -6,13 +6,17 @@ import io.agentjava.api.ApiException;
 import io.agentjava.config.ProjectConfig;
 import java.nio.file.Files;
 import java.util.*;
+import java.util.function.Supplier;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.sqlite.SQLiteDataSource;
 
 @Component
 public class Store {
   public final JdbcTemplate db;
+  private final TransactionTemplate tx;
 
   public Store(ProjectConfig config) {
     try {
@@ -26,9 +30,7 @@ public class Store {
       db.execute(
           "CREATE TABLE IF NOT EXISTS schema_migrations(version INTEGER PRIMARY KEY, applied_at"
               + " TEXT NOT NULL)");
-      var tx =
-          new org.springframework.transaction.support.TransactionTemplate(
-              new org.springframework.jdbc.datasource.DataSourceTransactionManager(ds));
+      tx = new TransactionTemplate(new DataSourceTransactionManager(ds));
       for (int i = 1; i <= 4; i++) {
         if (db.queryForObject(
                 "SELECT count(*) FROM schema_migrations WHERE version=?", Integer.class, i)
@@ -101,11 +103,24 @@ public class Store {
 
   public List<Map<String, Object>> page(
       String kind, String owner, String parent, String timeField, int limit, int offset) {
+    return page(kind, owner, parent, timeField, limit, offset, "");
+  }
+
+  /** 附加过滤仅供内部常量使用，禁止拼接用户输入。 */
+  public List<Map<String, Object>> page(
+      String kind,
+      String owner,
+      String parent,
+      String timeField,
+      int limit,
+      int offset,
+      String filter) {
     String order = timeField == null ? "updated_at" : "julianday(json_extract(data, ?))";
     var args = new ArrayList<Object>(List.of(kind, owner));
     String sql =
         "SELECT data FROM resources WHERE kind=? AND owner=?"
             + (parent == null ? "" : " AND parent=?")
+            + (filter.isBlank() ? "" : " AND " + filter)
             + " ORDER BY " + order + " DESC,id LIMIT ? OFFSET ?";
     if (parent != null) args.add(parent);
     if (timeField != null) args.add(timeField);
@@ -114,6 +129,10 @@ public class Store {
     return db.queryForList(sql, args.toArray()).stream()
         .map(r -> decode((String) r.get("data")))
         .toList();
+  }
+
+  public <T> T inTransaction(Supplier<T> work) {
+    return tx.execute(status -> work.get());
   }
 
   public Map<String, Map<String, Object>> getMany(

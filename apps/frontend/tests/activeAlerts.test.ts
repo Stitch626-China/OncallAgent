@@ -60,15 +60,17 @@ type CreateCall = { readonly query: string; readonly alert?: Record<string, unkn
 
 function fakeClient(created: CreateCall[]): AiopsClient {
   const task: AiopsDiagnosticSummary = {
-    id: "diagnostic_1", ownerUserId: "user_1", status: "accepted", query: "Investigate alert", inputPayload: {}, resultPayload: {}, createdAt: "2026-07-10T08:00:00Z", updatedAt: "2026-07-10T08:00:00Z", completedAt: null, reports: []
+    id: "diagnostic_1", ownerUserId: "user_1", status: "accepted", query: "Investigate alert", inputPayload: {}, resultPayload: {}, createdAt: "2026-07-10T08:00:00Z", updatedAt: "2026-07-10T08:00:00Z", completedAt: null, archivedAt: null, reports: []
   };
   const chain: AiopsDiagnosticEvidenceChain = { task, steps: [], toolCalls: [], evidence: [], reports: [], reportEvidenceLinks: [], checkpoints: [] };
   return {
+    archiveDiagnostic: async (diagnosticId) => ({ taskId: diagnosticId, archivedAt: "2026-07-10T08:00:01Z" }),
     createDiagnostic: async (request) => { created.push(request); return task; },
     getEvidenceChain: async () => chain,
     listActiveAlerts: async () => ({ items: [alert] }),
     listDiagnosticCases: async () => ({ items: [] }),
     listDiagnostics: async () => ({ items: [], hasMore: false, nextOffset: null }),
-    streamDiagnostic: async function* (): AsyncIterable<SseEvent> { yield { id: "complete", type: "complete", channel: "aiops", timestamp: "2026-07-10T08:00:02Z" }; }
+    streamDiagnostic: async function* (): AsyncIterable<SseEvent> { yield { id: "complete", type: "complete", channel: "aiops", timestamp: "2026-07-10T08:00:02Z" }; },
+    unarchiveDiagnostic: async (diagnosticId) => ({ taskId: diagnosticId, archivedAt: null })
   };
 }

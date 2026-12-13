@@ -8,6 +8,7 @@ import type { AiopsDiagnosticEvidenceChain, AiopsDiagnosticSummary, SseEvent } f
 
 import AiopsEvidenceChain from "../src/components/AiopsEvidenceChain.vue";
 import AiopsCaseLibrary from "../src/components/AiopsCaseLibrary.vue";
+import AiopsHistory from "../src/components/AiopsHistory.vue";
 import AiopsReportPanel from "../src/components/AiopsReportPanel.vue";
 import AiopsRunForm from "../src/components/AiopsRunForm.vue";
 import AiopsTimeline from "../src/components/AiopsTimeline.vue";
@@ -154,7 +155,7 @@ describe("AIOps components", () => {
     const wrapper = mount(AiopsCaseLibrary, {
       props: {
         cases: [{
-          id: "case_1", ownerUserId: "user_1", taskId: "diagnostic_1", reportId: "report_1", documentId: "doc_1", indexTaskId: "index_1", alertName: "CheckoutLatencyHigh", service: "checkout", keywords: ["checkout", "latency"], rootCause: "", remediation: "", summary: longSummary, evidenceIds: ["evidence_1"], createdAt: "2026-07-10T00:00:00Z"
+          id: "case_1", ownerUserId: "user_1", taskId: "diagnostic_1", reportId: "report_1", documentId: "doc_1", indexTaskId: "index_1", alertName: "CheckoutLatencyHigh", service: "checkout", keywords: ["checkout", "latency"], rootCause: "", remediation: "", summary: longSummary, evidenceIds: ["evidence_1"], createdAt: "2026-07-10T00:00:00Z", archivedAt: null
         }]
       }
     });
@@ -162,14 +163,40 @@ describe("AIOps components", () => {
     expect(wrapper.text()).toContain("CheckoutLatencyHigh");
     expect(wrapper.text()).toContain("长报告内容");
     expect(wrapper.text()).not.toContain(longSummary);
-    await wrapper.get("button").trigger("click");
+    await wrapper.get(".aiops-case-library__case").trigger("click");
     expect(wrapper.emitted("select")).toEqual([["diagnostic_1"]]);
     await wrapper.get('button[title="打开生成的知识文档"]').trigger("click");
     expect(wrapper.emitted("open-document")).toEqual([["doc_1"]]);
   });
+  it("marks archived diagnostics and toggles archived filters", async () => {
+    const history = mount(AiopsHistory, {
+      props: {
+        activeDiagnosticId: null,
+        tasks: [diagnostic({ archivedAt: "2026-07-12T00:00:00Z" })]
+      }
+    });
+    expect(history.text()).toContain("已归档");
+    await history.get(".aiops-history__filter").trigger("click");
+    expect(history.emitted("toggle-archived")).toHaveLength(1);
+
+    const cases = mount(AiopsCaseLibrary, {
+      props: {
+        cases: [{
+          id: "case_1", ownerUserId: "user_1", taskId: "diagnostic_1", reportId: "report_1",
+          documentId: "doc_1", indexTaskId: "index_1", alertName: "CheckoutLatencyHigh",
+          service: "checkout", keywords: [], rootCause: "", remediation: "", summary: "摘要",
+          evidenceIds: [], createdAt: "2026-07-10T00:00:00Z",
+          archivedAt: "2026-07-12T00:00:00Z"
+        }]
+      }
+    });
+    expect(cases.text()).toContain("已归档");
+    await cases.get(".aiops-case-library__filter").trigger("click");
+    expect(cases.emitted("toggle-archived")).toHaveLength(1);
+  });
 });
 
-function diagnostic(): AiopsDiagnosticSummary {
+function diagnostic(overrides: Partial<AiopsDiagnosticSummary> = {}): AiopsDiagnosticSummary {
   return {
     id: "diagnostic_1",
     ownerUserId: "user_1",
@@ -180,6 +207,8 @@ function diagnostic(): AiopsDiagnosticSummary {
     createdAt: "2026-07-10T00:00:00.000Z",
     updatedAt: "2026-07-10T00:00:02.000Z",
     completedAt: "2026-07-10T00:00:02.000Z",
-    reports: []
+    archivedAt: null,
+    reports: [],
+    ...overrides
   };
 }

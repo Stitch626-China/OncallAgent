@@ -26,11 +26,12 @@
 |P20|告警与CLS输入|`aiops/AlertService.java`、`fixtures/FixtureCli.java`|
 |P21|可恢复诊断与证据|`aiops/DiagnosisService.java`、`jobs/JobRuntime.java`|
 |P22|案例知识闭环|`aiops/DiagnosisService.java`、`knowledge/KnowledgeService.java`|
-|P23|诊断桌面交互|`apps/frontend/src/views/AiopsView.vue`、`apps/frontend/src/stores/aiops.ts`|
+|P23|诊断桌面交互|`apps/frontend/src/views/AiopsView.vue`、`apps/frontend/src/components/AiopsHistory.vue`、`apps/frontend/src/stores/aiops.ts`|
 |P24|统一反馈|`feedback/FeedbackService.java`、`apps/frontend/src/components/UserFeedbackControl.vue`|
 |P25|十套Java电商夹具|`fixtures/FixtureCli.java`、`src/main/resources/fixtures/incidents.json`|
 |P26|可观测性与运维|`api/RequestFilter.java`、`api/ApiController.java`、`scripts/start-local.sh`|
 |P27|功能设计文档|`scripts/sync-wiki.mjs`、`docs/.vitepress/config.mts`|
+|P28|诊断与案例归档|`aiops/DiagnosisService.java`、`api/ApiController.java`、`store/Store.java`、`apps/frontend/src/components/AiopsCaseLibrary.vue`|
 
 代码路径以src/main/java/io/agentjava为基准，除显式标出的仓库路径。全部服务端业务逻辑为Java；Node用于Vue工作台、文档及官方CLS MCP宿主。
 
