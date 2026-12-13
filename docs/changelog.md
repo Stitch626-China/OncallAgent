@@ -35,6 +35,15 @@
 - 影响：仅 CI 配置，无代码、接口与数据变化。
 - 验证入口：GitHub Actions 的 CI 工作流。
 
+### 检查脚本可移植性与 CI 收敛
+
+- `scripts/check.sh` 的生成物快照改用 Node 计算 SHA-256，兼容 macOS 与 Linux，不再依赖 `sort -z` 与 `sha256sum`。
+- 新增 `.gitattributes`，固定 `.sh` 与 `.yml` 为 LF，避免 Windows CRLF 检出导致 Bash 脚本和工作流解析失败。
+- CI 增加 `concurrency`，同一分支重复推送时自动取消旧运行。
+- 复核 backlog：p28 归档已交付，删除语义仍待定；`openspec validate --specs` 当前无 Purpose 警告，移除过期条目。
+- 影响：仅检查脚本、CI 配置与文档，无业务代码变化。
+- 验证入口：`bash -n scripts/check.sh`、`npm run docs:build`、`bash scripts/check.sh`。
+
 ## 2026-12-11
 
 ### 待改动清单建档

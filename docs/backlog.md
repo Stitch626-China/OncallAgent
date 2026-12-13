@@ -1,12 +1,12 @@
 # 待改动与优化清单
 
-记录已确认存在、尚未排期的优化项。确认日期：2026-12-11；2026-12-13 补充文档生成链路与 OpenSpec 治理项。本清单只做记录，不代表已批准实现；结构性改动仍需按仓库根目录的 `AGENTS.md` 走 OpenSpec。
+记录已确认存在、尚未排期的优化项。确认日期：2026-12-11；2026-12-13 复核归档、文档生成链路与 OpenSpec 治理项。本清单只做记录，不代表已批准实现；结构性改动仍需按仓库根目录的 `AGENTS.md` 走 OpenSpec。
 
 ## 优先级
 
 | 优先级 | 项目 | 核对结论 |
 |---|---|---|
-| 高 | 诊断/案例删除或归档 | 入口缺失；直接删除与“证据链永久保留”冲突，需先定产品语义 |
+| 高 | 诊断/案例删除 | 归档已随 p28 交付；DELETE 入口仍缺失，且与“证据链永久保留”冲突，需先定语义 |
 | 高 | 后端异常日志 | 路由与全局异常处理均未记录异常类型，线上只能靠 path/status 定位 |
 | 中 | DiagnosisService 报告落库去重 | 失败报告与成功报告各写一遍报告及关联，可抽取且行为不变 |
 | 中 | 单知识库参数收敛 | 契约与工具 schema 仍暴露 `knowledgeBaseIds`，服务端只接受 `kb_<owner>` |
@@ -15,14 +15,17 @@
 | 高 | 文档生成链路回归防护 | include 曾静默失效（页面只有标题）；已修复并加断言，CI 已接入 |
 | 高 | 多能力设计记录标题 | 标题取首个 delta 规格的首条需求名，p28 页面显示“诊断历史归档过滤”而非变更主题 |
 | 中 | OpenSpec 中文使用说明 | 已新增 `docs/openspec-workflow.md`，后续需随流程变化同步 |
-| 低 | OpenSpec Purpose 过短 | `openspec validate --specs` 有 8 条 purpose 警告 |
 | 低 | 仓库卫生 | 根目录仍有未跟踪个人笔记与临时 HTML |
 
-## 1. 诊断/案例删除或归档
+## 1. 诊断/案例删除
 
-**确认存在**
+**已交付（2026-12-13）**
 
-- `ApiController` 的诊断路由只有创建、列表、详情、证据链和 SSE；`diagnostic-cases` 只有 GET，没有 DELETE。
+- 归档按 p28 实现：终态诊断与自动案例可逆归档，列表默认隐藏，证据链、任务与事件不变。
+
+**确认存在（DELETE）**
+
+- `ApiController` 的诊断路由只有创建、列表、详情、证据链、SSE 与归档；`diagnostic-cases` 只有 GET，没有 DELETE。
 - `DiagnosisService` 没有删除方法；前端 `aiopsClient.ts` 只有 `listDiagnosticCases`，没有删除调用。
 - 级联范围比 step/evidence/report/audit 更大：还需要处理 `checkpoint`、`report_evidence`、`diagnostic_state`、自动生成的 `case`，以及案例派生的知识文档、索引任务、chunks 和 Milvus 向量；后台任务与事件按 `resource_id=task` 关联。
 - `Store.delete()` 只删除单条资源，`children()` 只按 parent 删除资源；删除任务行还会影响 `jobs.resource()` 与诊断历史。
@@ -30,7 +33,6 @@
 
 **建议**
 
-- 优先“归档”：增加 `archivedAt` 或状态字段，列表默认过滤，详情仍可打开；不改证据保留策略。
 - 若要 DELETE：先明确“删除诊断是否允许删除证据”，更新 AGENTS 硬约束，再设计级联顺序（取消/删除任务与事件 → 删除案例派生文档、索引与向量 → 删除资源子表 → 删除诊断）。
 - 属于结构性功能，走 OpenSpec。
 
@@ -133,27 +135,13 @@
 ## 9. OpenSpec 中文使用说明（已新增）
 
 - 新增 `docs/openspec-workflow.md`，解释 capability / change / delta / archive 等英文标识，并给出中文标注的日常命令。
-- 仍待办：流程变化时同步维护；在 README 文档导航补链。
+- 仍待办：流程变化时同步维护。
 
-## 10. OpenSpec Purpose 过短
-
-**确认存在**
-
-- `npx openspec validate --specs` 28 个规格通过，但 8 个提示 `Purpose section is too brief`，包含 p28。
-
-**建议**
-
-- 每个规格补 2-3 句 Purpose，说明能力边界与不覆盖范围；只改规格文本，不动行为。
-
-**验证**
-
-`OPENSPEC_TELEMETRY=0 npx openspec validate --specs` 无该项警告。
-
-## 11. 仓库卫生
+## 10. 仓库卫生
 
 **确认存在**
 
-- 根目录存在未跟踪的 `agent-java-rewrite-and-sqlite-notes-2026-11-03.md` 与 `architecture-overview.html`。
+- 根目录存在未跟踪的 `agent-java-rewrite-and-sqlite-notes-2026-11-03.md`、`architecture-overview.html` 与 `vector-database-handbook.html`。
 
 **建议**
 

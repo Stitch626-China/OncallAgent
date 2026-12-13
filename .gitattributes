@@ -1,0 +1,3 @@
+# 统一换行，避免 Windows 检出后 CRLF 导致 Bash 脚本与工作流解析失败
+*.sh text eol=lf
+*.yml text eol=lf
