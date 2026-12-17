@@ -4,9 +4,13 @@ import static io.agentjava.store.Json.*;
 
 import io.agentjava.api.ApiException;
 import io.agentjava.config.ProjectConfig;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.util.*;
 import java.util.function.Supplier;
+import java.util.regex.Pattern;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.stereotype.Component;
@@ -31,27 +35,62 @@ public class Store {
           "CREATE TABLE IF NOT EXISTS schema_migrations(version INTEGER PRIMARY KEY, applied_at"
               + " TEXT NOT NULL)");
       tx = new TransactionTemplate(new DataSourceTransactionManager(ds));
-      for (int i = 1; i <= 4; i++) {
-        if (db.queryForObject(
-                "SELECT count(*) FROM schema_migrations WHERE version=?", Integer.class, i)
-            == 0) {
-          var res = Store.class.getResourceAsStream("/db/migration/V" + i + ".sql");
-          String sql =
-              new String(
-                  Objects.requireNonNull(res).readAllBytes(),
-                  java.nio.charset.StandardCharsets.UTF_8);
-          final int version = i;
-          tx.executeWithoutResult(
-              status -> {
-                for (String statement : sql.split(";"))
-                  if (!statement.isBlank()) db.execute(statement);
-                db.update("INSERT INTO schema_migrations VALUES(?,?)", version, now());
-              });
-        }
-      }
+      migrate();
     } catch (Exception e) {
       throw new IllegalStateException("SQLite 初始化失败", e);
     }
+  }
+
+  /** 扫描 classpath 下 db/migration/V*.sql，按版本号升序执行未应用的迁移。 */
+  private void migrate() throws IOException {
+    var migrations = new TreeMap<Integer, Resource>();
+    var versionPattern = Pattern.compile("V(\\d+)\\.sql$");
+    for (var resource :
+        new PathMatchingResourcePatternResolver(Store.class.getClassLoader())
+            .getResources("classpath*:db/migration/V*.sql")) {
+      String filename = resource.getFilename();
+      if (filename == null) continue;
+      var matcher = versionPattern.matcher(filename);
+      if (!matcher.find()) continue;
+      if (migrations.put(Integer.parseInt(matcher.group(1)), resource) != null)
+        throw new IllegalStateException("迁移版本重复：" + filename);
+    }
+    for (var entry : migrations.entrySet()) {
+      int version = entry.getKey();
+      if (db.queryForObject(
+              "SELECT count(*) FROM schema_migrations WHERE version=?", Integer.class, version)
+          != 0) continue;
+      String sql =
+          new String(
+              entry.getValue().getContentAsByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+      tx.executeWithoutResult(
+          status -> {
+            for (String statement : statements(sql))
+              if (!statement.isBlank()) db.execute(statement);
+            db.update("INSERT INTO schema_migrations VALUES(?,?)", version, now());
+          });
+    }
+  }
+
+  /** 按分号切分 SQL；触发器 BEGIN ... END 内部的语句不被拆开。 */
+  static List<String> statements(String sql) {
+    List<String> out = new ArrayList<>();
+    StringBuilder current = new StringBuilder();
+    int depth = 0;
+    for (String part : sql.split(";")) {
+      if (current.length() == 0 && part.isBlank()) continue;
+      current.append(part).append(';');
+      String head = part.toUpperCase(Locale.ROOT);
+      if (head.matches("(?s).*\\bBEGIN\\b.*")) depth++;
+      if (head.matches("(?s).*\\bEND\\b.*")) depth--;
+      if (depth <= 0) {
+        depth = 0;
+        out.add(current.toString());
+        current.setLength(0);
+      }
+    }
+    if (!current.toString().isBlank()) out.add(current.toString());
+    return out;
   }
 
   public synchronized Map<String, Object> put(
