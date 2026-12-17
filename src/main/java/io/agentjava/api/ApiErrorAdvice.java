@@ -19,5 +19,9 @@ public class ApiErrorAdvice {
                 ? "VALIDATION_INVALID_ARGUMENT"
                 : "SYSTEM_INTERNAL_ERROR";
     Protocol.failure(req, res, code);
+    if (error instanceof ApiException
+        || error instanceof IllegalArgumentException
+        || error instanceof MaxUploadSizeExceededException) ApiFailureLog.warn(req, res, error);
+    else ApiFailureLog.error(req, res, error);
   }
 }

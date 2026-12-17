@@ -178,7 +178,7 @@ class BackendTest {
     Store again = new Store(config);
     assertEquals("真实证据", s(again.get("evidence", alice, "ev-persistent"), "summary"));
     assertEquals(
-        4, again.db.queryForObject("SELECT count(*) FROM schema_migrations", Integer.class));
+        5, again.db.queryForObject("SELECT count(*) FROM schema_migrations", Integer.class));
   }
 
   @Test

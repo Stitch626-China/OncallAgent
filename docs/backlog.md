@@ -1,33 +1,18 @@
 # 待改动与优化清单
 
-记录已确认存在、尚未排期的优化项。确认日期：2026-12-11；2026-12-13 复核归档、文档生成链路与 OpenSpec 治理项。本清单只做记录，不代表已批准实现；结构性改动仍需按仓库根目录的 `AGENTS.md` 走 OpenSpec。
+记录已确认存在、尚未排期的优化项。确认日期：2026-12-11；2026-12-15 复核，异常日志、报告落库去重与设计记录标题已处理。本清单只做记录，不代表已批准实现；结构性改动仍需按仓库根目录的 `AGENTS.md` 走 OpenSpec。
 
 ## 优先级
 
 | 优先级 | 项目 | 核对结论 |
 |---|---|---|
-| 高 | 后端异常日志 | 路由与全局异常处理均未记录异常类型，线上只能靠 path/status 定位 |
-| 中 | DiagnosisService 报告落库去重 | 失败报告与成功报告各写一遍报告及关联，可抽取且行为不变 |
 | 中 | 单知识库参数收敛 | 契约与工具 schema 仍暴露 `knowledgeBaseIds`，服务端只接受 `kb_<owner>` |
 | 中 | 前端传输层统一 | `authClient.ts` 与 `apiClient.ts` 两套请求、错误与 envelope 解析逻辑 |
-| 低 | BackendTest 拆分与迁移扫描 | 单文件 1283 行；迁移循环硬编码 `i <= 4` |
-| 高 | 文档生成链路回归防护 | include 曾静默失效（页面只有标题）；已修复并加断言，CI 已接入 |
-| 高 | 多能力设计记录标题 | 标题取首个 delta 规格的首条需求名，p28 页面显示“诊断历史归档过滤”而非变更主题 |
+| 低 | BackendTest 拆分 | 单文件 1559 行；迁移扫描已于 2026-12-17 落地 |
+| 高 | 文档生成链路回归防护 | 已修复并加断言，CI 已接入 |
 | 中 | OpenSpec 中文使用说明 | 已新增 `docs/openspec-workflow.md`，后续需随流程变化同步 |
 
-## 1. DiagnosisService 拆分
-
-**确认存在**
-
-- 文件共 862 行；`run()` 位于 327–784 行，约 458 行。
-- 成功报告 731–762 行与 `failureReport()` 232–240 行都重复“创建 report + 逐条创建 report_evidence”。
-- 当前没有 `saveReport()` / `linkEvidence()`。
-
-**建议**
-
-- 抽取 `saveReport(owner, task, reportData, evidenceIds)` 与 `linkEvidence(owner, task, reportId, evidenceIds)`，成功/失败共用；行为不变，先补回归测试。
-
-## 2. 前端传输层统一
+## 1. 前端传输层统一
 
 **确认存在**
 
@@ -39,31 +24,21 @@
 
 - 以 `apiClient` 为基础，让 auth 复用同一请求函数与错误类型；保留 token 持久化钩子；先补 auth 失败分支测试。
 
-## 3. ApiController 异常日志
+## 2. BackendTest 拆分
 
 **确认存在**
 
-- `ApiController.route()` 的三个 catch 都只写响应，不记录异常；`ApiErrorAdvice` 同样不记录。
-- `RequestFilter` 会记录 `requestId`、path、status 与 duration，但没有异常类型或安全消息，因此线上能定位请求，无法定位异常。
-- 需要避免把 query、token、工具参数写入日志。
-
-**建议**
-
-- 在 catch 中使用结构化日志记录 `requestId`、path、status、异常类名与脱敏后的 message；区分 `ApiException`、`IllegalArgumentException` 与未知异常；业务异常用 info/warn，未知异常用 error。
-
-## 4. BackendTest 拆分与迁移扫描
-
-**确认存在**
-
-- `BackendTest.java` 共 1283 行、38 个测试方法，最近一次执行 58 个用例（不是 53）。
-- `Store.java` 第 32 行迁移循环为 `for (int i = 1; i <= 4; i++)`；新增 `V5.sql` 必须改代码，否则不会执行。
+- `BackendTest.java` 共 1559 行，覆盖 auth、knowledge、aiops、jobs 与 api。
 
 **建议**
 
 - 按 auth / knowledge / aiops / jobs / api 拆成多个测试类，共享基类保留 `@TempDir` 与 setup。
-- 迁移改为读取 classpath 下 `db/migration/V*.sql` 并排序；注意 jar 内目录枚举，可用资源清单或显式列表，至少避免漏执行。
 
-## 5. 单知识库伪多库参数
+**处置（2026-12-17）**
+
+- 迁移加载已改为扫描 `classpath*:db/migration/V*.sql` 并按版本号升序执行，删除硬编码 `i <= 4`；语句切分支持触发器 `BEGIN ... END`，新增迁移无需改代码。
+
+## 3. 单知识库伪多库参数
 
 **确认存在**
 
@@ -75,7 +50,7 @@
 
 - 二选一：删除 `knowledgeBaseIds`（同步契约、工具 schema、OpenAPI 与测试），或在契约与文档中标注“仅支持当前用户单库”。删除更符合当前实现，但属于接口变化，需同步契约。
 
-## 6. 文档生成链路（已处置，保留回归项）
+## 4. 文档生成链路（已处置，保留回归项）
 
 **确认存在**
 
@@ -97,21 +72,7 @@
 
 `npm run wiki:sync`、`npm run docs:build`、`grep id="why" docs/.vitepress/dist/changes/*/*/index.html`、`bash scripts/check.sh`。
 
-## 7. 多能力设计记录标题
-
-**确认存在**
-
-- `sync-wiki` 以第一个 delta 规格的第一条需求名作为页面标题。单能力变更可读，多能力变更会以偏概全：p28 归档页标题为“诊断历史归档过滤”，但变更同时覆盖诊断、案例与前端。
-
-**建议**
-
-- 在 `.openspec.yaml` 增加可选 `title` 供生成器优先使用（需确认 OpenSpec 允许扩展元数据），或从 proposal 的结构化标题读取；同步 `docs/changes/index.md` 与侧栏。
-
-**验证**
-
-`npm run wiki:sync` 后检查生成页 frontmatter 与 `docs/changes/index.md`。
-
-## 8. OpenSpec 中文使用说明（已新增）
+## 5. OpenSpec 中文使用说明（已新增）
 
 - 新增 `docs/openspec-workflow.md`，解释 capability / change / delta / archive 等英文标识，并给出中文标注的日常命令。
 - 仍待办：流程变化时同步维护。

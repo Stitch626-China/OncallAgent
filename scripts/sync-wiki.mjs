@@ -26,6 +26,21 @@ if (mode === 'audit') { audit(); process.exit(0); }
 if (!['active', 'archive', 'all'].includes(mode)) throw new Error('模式须为active/archive/all/audit');
 const sidebar = [];
 let index = '# 功能设计记录\n\n各功能的设计、实现定位与验证记录。\n\n';
+// 同一需求可能被后续归档变更 MODIFIED，仅最新归档的正文必须与主规格一致
+const archiveRoot = join(root, 'openspec/changes/archive');
+const latestRequirement = new Map();
+if (existsSync(archiveRoot)) {
+  for (const name of readdirSync(archiveRoot, {withFileTypes: true}).filter(d => d.isDirectory()).map(d => d.name).sort()) {
+    const change = join(archiveRoot, name);
+    for (const spec of files(join(change, 'specs')).filter(f => f.endsWith('spec.md'))) {
+      const capability = relative(join(change, 'specs'), spec).split(/[\\/]/)[0];
+      for (const requirement of lf(readFileSync(spec, 'utf8')).split(/(?=### Requirement: )/).slice(1)) {
+        const header = /^### Requirement: (.+)$/m.exec(requirement)?.[1]?.trim();
+        if (header) latestRequirement.set(`${capability}|${header}`, {entry: name, text: requirement.trim()});
+      }
+    }
+  }
+}
 for (const status of ['active', 'archive']) {
   const source = join(root, 'openspec/changes', status === 'archive' ? 'archive' : '');
   const pageRoot = join(docs, 'changes', status);
@@ -39,15 +54,26 @@ for (const status of ['active', 'archive']) {
     const change = join(source, entry.name);
     if (!existsSync(join(change, 'proposal.md'))) continue;
     const specs = files(join(change, 'specs')).filter(f => f.endsWith('spec.md'));
-    const title = specs.map(spec => /^### Requirement: P\d+ (.+)$/m.exec(readFileSync(spec, 'utf8'))?.[1]).find(Boolean) ?? entry.name;
+    const metadataPath = join(change, '.openspec.yaml');
+    const metadata = existsSync(metadataPath) ? readFileSync(metadataPath, 'utf8') : '';
+    // 变更可用 .openspec.yaml 的 title 覆盖默认标题，避免多能力页面以偏概全
+    const title = /^title:\s*(.+)$/m.exec(metadata)?.[1]?.trim()
+      || specs.map(spec => /^### Requirement: P\d+ (.+)$/m.exec(readFileSync(spec, 'utf8'))?.[1]).find(Boolean)
+      || entry.name;
     if (status === 'archive') {
       if (!specs.length) throw new Error(`归档缺delta specs ${entry.name}`);
       for (const spec of specs) {
         const capability = relative(join(change, 'specs'), spec).split(/[\\/]/)[0];
         const main = join(root, 'openspec/specs', capability, 'spec.md');
         if (!existsSync(main)) throw new Error(`主规格未同步 ${capability}`);
-        for (const requirement of readFileSync(spec, 'utf8').split(/(?=### Requirement: )/).slice(1)) {
-          if (!lf(readFileSync(main, 'utf8')).includes(lf(requirement.trim()))) throw new Error(`主规格需求正文未同步 ${capability}`);
+        const mainText = lf(readFileSync(main, 'utf8'));
+        for (const requirement of lf(readFileSync(spec, 'utf8')).split(/(?=### Requirement: )/).slice(1)) {
+          const header = /^### Requirement: (.+)$/m.exec(requirement)?.[1]?.trim();
+          if (!header || !mainText.includes(`### Requirement: ${header}`))
+            throw new Error(`主规格缺少需求 ${capability}: ${header}`);
+          const latest = latestRequirement.get(`${capability}|${header}`);
+          if (latest?.entry === entry.name && !mainText.includes(requirement.trim()))
+            throw new Error(`主规格需求正文未同步 ${capability}`);
         }
       }
     }
@@ -55,8 +81,7 @@ for (const status of ['active', 'archive']) {
     if (selected) {
       mkdirSync(dirname(page), {recursive: true});
       const archivedDate = /^\d{4}-\d{2}-\d{2}/.exec(entry.name)?.[0];
-      const metadataPath = join(change, '.openspec.yaml');
-      const createdDate = existsSync(metadataPath) ? /^created:\s*(\d{4}-\d{2}-\d{2})/m.exec(readFileSync(metadataPath,'utf8'))?.[1] : undefined;
+      const createdDate = /^created:\s*(\d{4}-\d{2}-\d{2})/m.exec(metadata)?.[1];
       if (!createdDate) throw new Error(`变更缺少created元数据 ${entry.name}`);
       let text = `---\ntitle: ${JSON.stringify(title)}\nstatus: ${status}\ncreatedDate: ${createdDate}\n${status === 'archive' ? `archivedDate: ${archivedDate}\n` : ''}---\n\n# ${title}\n\n`;
       const artifactEntries = [['功能概述','proposal.md'], ['设计','design.md'], ['实现检查','tasks.md']];

@@ -1,11 +1,11 @@
 ---
-title: "诊断历史删除过滤"
+title: "诊断软删除"
 status: archive
 createdDate: 2026-12-13
 archivedDate: 2026-12-13
 ---
 
-# 诊断历史删除过滤
+# 诊断软删除
 
 ## 功能概述
 

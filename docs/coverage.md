@@ -33,12 +33,14 @@
 |P27|功能设计文档|`scripts/sync-wiki.mjs`、`docs/.vitepress/config.mts`|
 |P28|诊断与案例归档|`aiops/DiagnosisService.java`、`api/ApiController.java`、`store/Store.java`、`apps/frontend/src/components/AiopsCaseLibrary.vue`|
 |P29|诊断软删除|`aiops/DiagnosisService.java`、`api/ApiController.java`、`store/Store.java`、`apps/frontend/src/views/AiopsView.vue`|
+|P30|FTS5 trigram 词法索引|`knowledge/KnowledgeService.java`、`store/Store.java`、`src/main/resources/db/migration/V5.sql`|
 
 代码路径以src/main/java/io/agentjava为基准，除显式标出的仓库路径。全部服务端业务逻辑为Java；Node用于Vue工作台、文档及官方CLS MCP宿主。
 
 ## 验证入口
 
 - Java 后端：`mvn -q test`。
+- 词法索引迁移与召回：`io.agentjava.store.StoreMigrationTest`、`io.agentjava.knowledge.KnowledgeLexicalTest`（随 `mvn -q test` 执行）。
 - 共享接口契约：`npm run contracts:typecheck`、`npm run contracts:test`。
 - Vue 工作台：`npm run frontend:typecheck`、`npm run frontend:test`、`npm run frontend:build`。
 - 文档：`npm run docs:build`。

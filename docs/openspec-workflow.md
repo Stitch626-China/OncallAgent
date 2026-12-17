@@ -24,7 +24,7 @@
 - 目录与文件名用英文 kebab-case；正文、需求标题、场景说明用中文。
 - 主规格固定 `pNN-<英文能力名>`，`NN` 与需求编号一致：`p28-archive-aiops-diagnostics` 对应 `### Requirement: P28 诊断与案例可逆归档`。
 - 变更目录为 `YYYY-MM-DD-<英文变更名>`，归档后目录名不变。
-- `.openspec.yaml` 固定写 `schema: spec-driven` 与 `created: YYYY-MM-DD`。
+- `.openspec.yaml` 固定写 `schema: spec-driven` 与 `created: YYYY-MM-DD`；可选 `title` 覆盖设计记录页面标题。
 
 ## 日常流程
 

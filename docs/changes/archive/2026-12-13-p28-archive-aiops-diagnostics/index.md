@@ -1,11 +1,11 @@
 ---
-title: "诊断历史归档过滤"
+title: "诊断与案例归档"
 status: archive
 createdDate: 2026-12-13
 archivedDate: 2026-12-13
 ---
 
-# 诊断历史归档过滤
+# 诊断与案例归档
 
 ## 功能概述
 

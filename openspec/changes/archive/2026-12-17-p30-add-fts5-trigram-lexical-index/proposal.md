@@ -9,7 +9,7 @@
 - 新增 `V5.sql`：创建 FTS5 外部内容表 `knowledge_chunks_fts`（`content='knowledge_chunks'`、`content_rowid='rowid'`、`tokenize='trigram'`），仅保存倒排索引，正文仍以 `knowledge_chunks` 为唯一事实源。
 - 新增 `AFTER INSERT` 与 `AFTER DELETE` 触发器：分片落库与删除自动同步词法索引，不新增 Java 写入路径，不复制正文。
 - `V5.sql` 末尾执行 FTS5 `'rebuild'`，把存量分片一次性灌入索引。
-- `Store` 迁移执行器：版本列表由硬编码 `i <= 4` 改为显式 `1..5`；语句切分改为感知 `BEGIN ... END`，避免触发器 DDL 被 `;` 切碎（backlog #4 的迁移扫描项同步收敛）。
+- `Store` 迁移执行器：版本列表由硬编码 `i <= 4` 改为扫描 `classpath*:db/migration/V*.sql` 并按版本号升序执行；语句切分改为感知 `BEGIN ... END`，避免触发器 DDL 被 `;` 切碎（backlog #4 的迁移扫描项同步收敛）。
 - 检索改造：词法分支改为单条 `MATCH` 查询 + `JOIN knowledge_chunks` 过滤 `owner / kb / document_id`，`ORDER BY bm25() LIMIT 20`，`-bm25()` 转正分；不再加载全量分片。
 - 中文分词策略变化：由"单字 + 双字 token 的 BM25L"变为"trigram 子串 BM25"；查询按标点/空白切分为短语，仅保留长度 ≥ 3 的短语，全部短语过短时回退现有内存 BM25L，保证短查询不丢召回。
 - RRF（k=60）、rerank、返回字段 `vectorRank / vectorScore / bm25Rank / bm25Score / rerankScore` 与接口契约保持不变；BM25 分数尺度变化不影响融合，因为 RRF 只使用名次。

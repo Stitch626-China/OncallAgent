@@ -46,7 +46,7 @@ Stop-Process -Id <PID>
 
 接口位于根路径，无 `/api` 前缀，无需认证。就绪或配置检查成功返回 200，失败返回 503。查看 `data.dependencies` 中各项的 ok、延迟与错误；顶层 envelope 的 ok 不替代依赖状态。
 
-HTTP 和任务完成日志为结构化 JSON，包含 requestId、path、status、durationMs 或 jobId、kind、attempt。用户正文、query、模型内容及认证凭据不写入运行日志；业务工具审计及诊断证据按用户作用域保存，敏感参数字段递归脱敏。
+HTTP 和任务完成日志为结构化 JSON，包含 requestId、path、status、durationMs 或 jobId、kind、attempt；接口异常额外记录异常类、代码位置与脱敏消息，业务异常用 warn、未知异常用 error。用户正文、query、模型内容及认证凭据不写入运行日志；业务工具审计及诊断证据按用户作用域保存，敏感参数字段递归脱敏。
 
 ## 数据与恢复
 

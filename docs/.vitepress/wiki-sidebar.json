@@ -115,12 +115,16 @@
         "link": "/changes/archive/2026-10-04-stream-agentic-rag-chat-and-audit-tools/"
       },
       {
-        "text": "诊断历史归档过滤",
+        "text": "诊断与案例归档",
         "link": "/changes/archive/2026-12-13-p28-archive-aiops-diagnostics/"
       },
       {
-        "text": "诊断历史删除过滤",
+        "text": "诊断软删除",
         "link": "/changes/archive/2026-12-13-p29-soft-delete-aiops-diagnostics/"
+      },
+      {
+        "text": "FTS5 trigram 词法索引",
+        "link": "/changes/archive/2026-12-17-p30-add-fts5-trigram-lexical-index/"
       }
     ]
   }

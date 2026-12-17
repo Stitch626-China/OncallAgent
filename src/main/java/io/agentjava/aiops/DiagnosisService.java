@@ -283,14 +283,22 @@ public class DiagnosisService {
         .append("工具超时或连接失败时检查 MCP 服务与连接超时配置，修正后重新诊断。")
         .append("\n\n本报告仅记录已发生的查询与失败，不确认根因，也不会自动生成诊断案例。\n");
     var eids = evidence.stream().map(e -> s(e, "id")).toList();
-    var report = obj("id", id("report"), "title", "诊断失败分析报告", "content", content.toString(),
-        "payload", obj("incomplete", true, "rootCause", "未确认", "error", reason, "jobId", jobId),
-        "evidenceIds", eids, "createdAt", now());
+    return saveReport(owner, task, "诊断失败分析报告", content.toString(),
+        obj("incomplete", true, "rootCause", "未确认", "error", reason, "jobId", jobId), eids);
+  }
+
+  /** 统一落库报告并写入证据关联，成功与失败报告共用，避免重复实现。 */
+  private Map<String, Object> saveReport(
+      String owner, String task, String title, String content, Map<String, Object> payload,
+      List<String> evidenceIds) {
+    var report =
+        obj("id", id("report"), "title", title, "content", content, "payload", payload,
+            "evidenceIds", evidenceIds, "createdAt", now());
     store.put("report", owner, task, report);
-    for (String eid : eids)
+    for (String evidenceId : evidenceIds)
       store.put("report_evidence", owner, task,
           obj("id", id("link"), "taskId", task, "reportId", report.get("id"),
-              "evidenceId", eid, "createdAt", now()));
+              "evidenceId", evidenceId, "createdAt", now()));
     return report;
   }
 
@@ -783,36 +791,8 @@ public class DiagnosisService {
     reportData.put("failedToolCallIds", failedCalls.stream().map(a -> s(a, "id")).toList());
     List<String> eids = evidence.stream().map(e -> s(e, "id")).toList();
     var report =
-        obj(
-            "id",
-            id("report"),
-            "title",
-            reportData.get("title"),
-            "content",
-            reportData.get("content"),
-            "payload",
-            reportData,
-            "evidenceIds",
-            eids,
-            "createdAt",
-            now());
-    store.put("report", owner, task, report);
-    for (String eid : eids)
-      store.put(
-          "report_evidence",
-          owner,
-          task,
-          obj(
-              "id",
-              id("link"),
-              "taskId",
-              task,
-              "reportId",
-              report.get("id"),
-              "evidenceId",
-              eid,
-              "createdAt",
-              now()));
+        saveReport(
+            owner, task, s(reportData, "title"), s(reportData, "content"), reportData, eids);
     checkpoint(owner, task, "report", obj("reportId", report.get("id"), "evidenceIds", eids));
     t.put("resultPayload", obj("reportId", report.get("id"), "evidenceCount", eids.size()));
     store.put("diagnostic", owner, "", t);

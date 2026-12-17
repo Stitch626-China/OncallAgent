@@ -354,38 +354,47 @@ public class KnowledgeService {
             : List.<String>of();
     for (String id : docIds) get(owner, kb, id);
     var metadata = map(filters.get("metadata"));
-    var chunks =
-        store
-            .db
-            .queryForList("SELECT * FROM knowledge_chunks WHERE owner=? AND kb=?", owner, kb)
-            .stream()
-            .filter(c -> docIds.isEmpty() || docIds.contains(s(c, "document_id")))
-            .filter(
-                c ->
-                    metadata.entrySet().stream()
-                        .allMatch(
-                            e ->
-                                Objects.equals(
-                                    decode(s(c, "metadata")).get(e.getKey()), e.getValue())))
-            .toList();
-    if (chunks.isEmpty()) return new Retrieval(List.of(), List.of());
+    if (store.db.queryForObject(
+            "SELECT count(*) FROM knowledge_chunks WHERE owner=? AND kb=?", Integer.class, owner, kb)
+        == 0) return new Retrieval(List.of(), List.of());
     var vectorFuture =
         CompletableFuture.supplyAsync(
             () ->
                 docIds.isEmpty()
                     ? vectors.search(owner, kb, model.embeddings(List.of(query)).get(0))
                     : vectors.search(owner, kb, model.embeddings(List.of(query)).get(0), docIds));
-    var bmFuture = CompletableFuture.supplyAsync(() -> bm25(query, chunks));
+    var bmFuture = CompletableFuture.supplyAsync(() -> lexical(owner, kb, query, docIds, metadata));
     var vector = vectorFuture.join();
     var bm = bmFuture.join();
+    Map<String, Map<String, Object>> chunkById = new LinkedHashMap<>();
+    for (var hit : bm) if (hit.containsKey("content")) chunkById.put(s(hit, "id"), hit);
+    Set<String> missing = new LinkedHashSet<>();
+    for (var h : vector) if (!chunkById.containsKey(s(h, "id"))) missing.add(s(h, "id"));
+    for (var h : bm) if (!chunkById.containsKey(s(h, "id"))) missing.add(s(h, "id"));
+    if (!missing.isEmpty()) {
+      String marks = String.join(",", Collections.nCopies(missing.size(), "?"));
+      var args = new ArrayList<Object>(List.of(owner, kb));
+      args.addAll(missing);
+      for (var row :
+          store.db.queryForList(
+              "SELECT id, content, document_id, source, metadata FROM knowledge_chunks"
+                  + " WHERE owner=? AND kb=? AND id IN (" + marks + ")",
+              args.toArray()))
+        chunkById.putIfAbsent(s(row, "id"), new LinkedHashMap<>(row));
+    }
     Map<String, Map<String, Object>> fused = new LinkedHashMap<>();
     for (int i = 0; i < vector.size(); i++) {
       var h = vector.get(i);
+      String chunkId = s(h, "id");
+      var chunk = chunkById.get(chunkId);
+      if (chunk == null
+          || !docIds.isEmpty() && !docIds.contains(s(chunk, "document_id"))
+          || !matchesMetadata(chunk, metadata)) continue;
       fused.put(
-          s(h, "id"),
+          chunkId,
           obj(
               "chunkId",
-              s(h, "id"),
+              chunkId,
               "vectorRank",
               i + 1,
               "vectorScore",
@@ -395,13 +404,13 @@ public class KnowledgeService {
     }
     for (int i = 0; i < Math.min(20, bm.size()); i++) {
       var h = bm.get(i);
-      var f = fused.computeIfAbsent(s(h, "id"), x -> obj("chunkId", x, "rrfScore", 0.0));
+      String chunkId = s(h, "id");
+      if (!chunkById.containsKey(chunkId)) continue;
+      var f = fused.computeIfAbsent(chunkId, x -> obj("chunkId", x, "rrfScore", 0.0));
       f.put("bm25Rank", i + 1);
       f.put("bm25Score", h.get("score"));
       f.put("rrfScore", ((Number) f.get("rrfScore")).doubleValue() + 1.0 / (60 + i + 1));
     }
-    var chunkById = new LinkedHashMap<String, Map<String, Object>>();
-    for (var ch : chunks) chunkById.putIfAbsent(s(ch, "id"), ch);
     var candidateDocIds = new LinkedHashSet<String>();
     for (String chunkId : fused.keySet()) {
       var ch = chunkById.get(chunkId);
@@ -476,6 +485,73 @@ public class KnowledgeService {
       if (out.size() == topK) break;
     }
     return new Retrieval(out, List.copyOf(skipped));
+  }
+
+  /** 词法召回：优先走 FTS5 trigram MATCH；无有效短语时回退内存 BM25L。 */
+  private List<Map<String, Object>> lexical(
+      String owner, String kb, String query, List<String> docIds, Map<String, Object> metadata) {
+    String match = matchExpression(query);
+    if (match.isBlank()) {
+      var sql = new StringBuilder("SELECT * FROM knowledge_chunks WHERE owner=? AND kb=?");
+      var args = new ArrayList<Object>(List.of(owner, kb));
+      if (!docIds.isEmpty()) {
+        sql.append(" AND document_id IN (")
+            .append(String.join(",", Collections.nCopies(docIds.size(), "?")))
+            .append(")");
+        args.addAll(docIds);
+      }
+      List<Map<String, Object>> chunks = new ArrayList<>();
+      for (var row : store.db.queryForList(sql.toString(), args.toArray())) {
+        var chunk = new LinkedHashMap<String, Object>(row);
+        if (matchesMetadata(chunk, metadata)) chunks.add(chunk);
+      }
+      return bm25(query, chunks);
+    }
+    int limit = metadata.isEmpty() ? 20 : 50;
+    var sql =
+        new StringBuilder(
+            "SELECT c.id, c.content, c.document_id, c.source, c.metadata,"
+                + " -bm25(knowledge_chunks_fts) AS score"
+                + " FROM knowledge_chunks_fts"
+                + " JOIN knowledge_chunks c ON c.rowid = knowledge_chunks_fts.rowid"
+                + " WHERE knowledge_chunks_fts MATCH ? AND c.owner=? AND c.kb=?");
+    var args = new ArrayList<Object>(List.of(match, owner, kb));
+    if (!docIds.isEmpty()) {
+      sql.append(" AND c.document_id IN (")
+          .append(String.join(",", Collections.nCopies(docIds.size(), "?")))
+          .append(")");
+      args.addAll(docIds);
+    }
+    sql.append(" ORDER BY bm25(knowledge_chunks_fts) LIMIT ?");
+    args.add(limit);
+    List<Map<String, Object>> out = new ArrayList<>();
+    for (var row : store.db.queryForList(sql.toString(), args.toArray())) {
+      var chunk = new LinkedHashMap<>(row);
+      if (!matchesMetadata(chunk, metadata)) continue;
+      out.add(chunk);
+      if (out.size() == 20) break;
+    }
+    return out;
+  }
+
+  /** 提取长度不小于 3 的汉字/字母数字片段，拼成 FTS5 隐式 AND 的短语表达式。 */
+  static String matchExpression(String query) {
+    var matcher = java.util.regex.Pattern.compile("[\\p{IsHan}]+|[a-zA-Z0-9_]+").matcher(query);
+    List<String> phrases = new ArrayList<>();
+    while (matcher.find()) {
+      String fragment = matcher.group();
+      if (fragment.codePointCount(0, fragment.length()) >= 3)
+        phrases.add("\"" + fragment.replace("\"", "\"\"") + "\"");
+    }
+    return String.join(" ", phrases);
+  }
+
+  /** 判断分片 metadata 是否包含过滤条件中的全部键值。 */
+  private static boolean matchesMetadata(Map<String, Object> chunk, Map<String, Object> metadata) {
+    if (metadata.isEmpty()) return true;
+    var actual = decode(s(chunk, "metadata"));
+    return metadata.entrySet().stream()
+        .allMatch(e -> Objects.equals(actual.get(e.getKey()), e.getValue()));
   }
 
   public static List<String> tokens(String text) {

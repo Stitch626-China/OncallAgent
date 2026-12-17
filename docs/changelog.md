@@ -11,12 +11,30 @@
 
 ## 2026-12-17
 
+### FTS5 trigram 词法索引
+
+- 新增 `V5.sql`：`knowledge_chunks_fts` 外部内容表（`tokenize='trigram'`）、`AFTER INSERT` / `AFTER DELETE` 触发器与存量 `rebuild`。
+- `KnowledgeService` 词法召回改为单条 `MATCH` + `JOIN knowledge_chunks` 查询，在数据库内过滤 `owner/kb/document_id`，不再全量加载当前用户分片正文；查询按汉字/字母数字片段提取长度不小于 3 的短语并以隐式 AND 组合，不足 3 字符时回退内存 BM25L。
+- 检索响应字段、RRF k=60、rerank 与 topK 上限保持不变；带 metadata 过滤时词法候选取 50 后再过滤。
+- 影响：数据库新增词法索引表与触发器（迁移版本 5），检索内部实现与中文子串匹配语义变化；接口契约、OpenAPI 与前端不变。
+- 验证入口：`mvn -q test`（`StoreMigrationTest`、`KnowledgeLexicalTest`）、`bash scripts/check.sh`。
+
 ### 迁移执行器改为扫描式加载
 
 - `Store` 迁移改为扫描 `classpath*:db/migration/V*.sql`，按文件名版本号升序执行，仍以 `schema_migrations` 判定是否已应用；删除硬编码 `i <= 4`，新增 `Vn.sql` 不再需要改 Java 代码，重复版本号在启动时直接报错。
 - 迁移语句切分支持触发器 `BEGIN ... END` 复合语句，函数体内部的语句不再被分号拆开。
 - 影响：仅数据库迁移加载方式，接口、配置与数据结构不变；已应用版本不会重复执行。
 - 验证入口：`mvn -q test`（含新增 `StoreMigrationTest`）、`bash scripts/check.sh`。
+
+## 2026-12-15
+
+### 接口异常日志与设计记录标题
+
+- 新增 `ApiFailureLog`：`ApiController` 与 `ApiErrorAdvice` 记录 `requestId`、path、status、异常类、代码位置与脱敏消息；业务异常用 warn，未知异常用 error，不写入请求体或凭据。
+- `sync-wiki` 支持 `.openspec.yaml` 可选 `title`，p28 / p29 归档页标题改为“诊断与案例归档”“诊断软删除”。
+- 抽取 `DiagnosisService.saveReport()`，成功与失败报告共用报告落库与证据关联逻辑，行为不变。
+- 影响：后端异常日志、设计记录生成与报告落库内部结构；接口契约与用户行为不变。
+- 验证入口：`mvn -q test`、`npm run wiki:sync`、`npm run docs:build`、`bash scripts/check.sh`。
 
 ## 2026-12-13
 

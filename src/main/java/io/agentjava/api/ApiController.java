@@ -605,10 +605,13 @@ public class ApiController {
       throw new ApiException("BUSINESS_NOT_FOUND");
     } catch (ApiException e) {
       if (!res.isCommitted()) Protocol.failure(req, res, e.code);
+      ApiFailureLog.warn(req, res, e);
     } catch (IllegalArgumentException e) {
       if (!res.isCommitted()) Protocol.failure(req, res, "VALIDATION_INVALID_ARGUMENT");
+      ApiFailureLog.warn(req, res, e);
     } catch (Exception e) {
       if (!res.isCommitted()) Protocol.failure(req, res, "SYSTEM_UNAVAILABLE");
+      ApiFailureLog.error(req, res, e);
     }
   }
 
