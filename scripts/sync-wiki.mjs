@@ -51,6 +51,12 @@ for (const status of ['active', 'archive']) {
   const entries = existsSync(source) ? readdirSync(source, {withFileTypes: true}).filter(d => d.isDirectory() && d.name !== 'archive').sort((a,b) => a.name.localeCompare(b.name)) : [];
   const items = [];
   for (const entry of entries) {
+    // 命名回归防护：活跃变更须字母开头（避免日期前缀导致 OpenSpec CLI 报 Invalid change name），
+    // 归档目录须为单日期前缀 + 英文名（避免重复日期前缀或手工改名漂移）。
+    if (status === 'active' && !/^[A-Za-z][A-Za-z0-9-]*$/.test(entry.name))
+      throw new Error(`活跃变更名须以字母开头且仅含字母/数字/连字符: ${entry.name}`);
+    if (status === 'archive' && !/^\d{4}-\d{2}-\d{2}-[A-Za-z][A-Za-z0-9-]*$/.test(entry.name))
+      throw new Error(`归档目录须为 YYYY-MM-DD-英文名: ${entry.name}`);
     const change = join(source, entry.name);
     if (!existsSync(join(change, 'proposal.md'))) continue;
     const specs = files(join(change, 'specs')).filter(f => f.endsWith('spec.md'));

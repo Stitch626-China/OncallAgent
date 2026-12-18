@@ -1,37 +1,12 @@
 # 待改动与优化清单
 
-记录已确认存在、尚未排期的优化项。确认日期：2026-12-11；2026-12-15 复核，异常日志、报告落库去重与设计记录标题已处理；2026-12-18 复核原 P3 并拆分为 `vectorRank` 空洞与词法截断漏召回两项，单知识库参数收敛、前端传输层统一、向量路径 `vectorRank` 空洞、词法 metadata 过滤漏召回与 BackendTest 拆分已处理。本清单只做记录，不代表已批准实现；结构性改动仍需按仓库根目录的 `AGENTS.md` 走 OpenSpec。
+记录已确认存在、尚未排期的优化项。确认日期：2026-12-11；2026-12-15 与 2026-12-18 复核并处理完已确认的优化项。本清单只做记录，不代表已批准实现；结构性改动仍需按仓库根目录的 `AGENTS.md` 走 OpenSpec。
 
 ## 优先级
 
-| 优先级 | 项目 | 核对结论 |
-|---|---|---|
-| 高 | 文档生成链路回归防护 | 已修复并加断言，CI 已接入 |
-| 中 | OpenSpec 中文使用说明 | 已新增 `docs/openspec-workflow.md`，后续需随流程变化同步 |
+当前没有已确认、尚未排期的优化项。
 
-## 1. 文档生成链路（已处置，保留回归项）
+## 说明
 
-**确认存在**
-
-- `docs/openspec` 曾被 Git 跟踪为普通文件（内容 `../openspec`），`sync-wiki` 生成的 include 指向 `docs/openspec/...`；VitePress 未报错，构建产物的设计页面只有“功能概述 / 设计 / 实现检查”标题，搜不到 proposal 正文。
-- `checkSymlink()` 要求 `docs/openspec` 是真实相对符号链接；Windows 未启用 Developer Mode 或无管理员权限时无法满足。
-- 主规格为 CRLF、归档 delta 规格为 LF，逐字比较会把已同步的变更误报为未同步。
-
-**处置（2026-12-13）**
-
-- 生成器直接读取仓库根 `openspec`，页面 include 上溯 4 级；删除符号链接校验与 `docs/openspec` 占位文件。
-- 比较主规格与 delta 需求前统一 `CRLF -> LF`。
-- `scripts/check.sh` 增加生成物漂移检查（重导出 OpenAPI 与 wiki 后文件哈希不变）和构建断言（每个设计页面必须含 `id="why"`）。
-
-**持续集成（2026-12-13 已补）**
-
-- `.github/workflows/ci.yml` 在 push、pull_request 与手动触发时执行 `bash scripts/check.sh`，覆盖生成物漂移与正文断言。
-
-**验证**
-
-`npm run wiki:sync`、`npm run docs:build`、`grep id="why" docs/.vitepress/dist/changes/*/*/index.html`、`bash scripts/check.sh`。
-
-## 2. OpenSpec 中文使用说明（已新增）
-
-- 新增 `docs/openspec-workflow.md`，解释 capability / change / delta / archive 等英文标识，并给出中文标注的日常命令。
-- 仍待办：流程变化时同步维护。
+- 历史处置记录见 [升级与优化记录](./changelog)；正式设计与规格见 [功能设计记录](./changes/) 与仓库根目录 `openspec/`。
+- 新的优化候选需先复核存在性与影响面，再登记到本清单。

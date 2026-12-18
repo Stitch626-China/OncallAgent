@@ -11,6 +11,13 @@
 
 ## 2026-12-18
 
+### 文档生成回归防护与 OpenSpec 说明同步
+
+- `scripts/sync-wiki.mjs` 增加命名校验：活跃变更目录须字母开头（避免日期前缀导致 OpenSpec CLI 报 `Invalid change name`），归档目录须为 `YYYY-MM-DD-<英文名>` 单日期前缀，防止重复日期归档与命名漂移。
+- 更新 `docs/openspec-workflow.md`：修正活跃/归档目录命名与归档日期规则，补充 `.openspec.yaml` 可选 `title`、归档后同步 Wiki、`wiki:audit` 与最新归档 delta 正文校验说明。
+- 影响：仅文档生成脚本校验与流程说明；生成物、接口、配置与生产代码不变。
+- 验证入口：`npm run wiki:sync`、`npm run wiki:audit`、`npm run docs:build`、`bash scripts/check.sh`。
+
 ### 后端集成测试拆分
 
 - 将 `BackendTest` 拆分为共享基类 `BackendTestSupport`（保留 `@TempDir`、配置/SQLite/服务/MockMvc 装配与 `await`）与六个模块测试类：`BackendAuthTest`、`BackendKnowledgeTest`、`BackendChatTest`、`BackendAiopsTest`、`BackendJobsTest`、`BackendApiTest`。
