@@ -133,6 +133,10 @@
       {
         "text": "过滤后向量名次连续",
         "link": "/changes/archive/2026-12-18-p31-continuous-vector-rank/"
+      },
+      {
+        "text": "词法 metadata 过滤下推",
+        "link": "/changes/archive/2026-12-18-p32-lexical-metadata-pushdown/"
       }
     ]
   }

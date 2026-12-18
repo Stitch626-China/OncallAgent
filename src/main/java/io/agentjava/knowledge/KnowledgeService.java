@@ -503,7 +503,6 @@ public class KnowledgeService {
       }
       return bm25(query, chunks);
     }
-    int limit = metadata.isEmpty() ? 20 : 50;
     var sql =
         new StringBuilder(
             "SELECT c.id, c.content, c.document_id, c.source, c.metadata,"
@@ -518,8 +517,26 @@ public class KnowledgeService {
           .append(")");
       args.addAll(docIds);
     }
+    boolean pushed = true;
+    for (var entry : metadata.entrySet()) {
+      String type = metadataSqlType(entry.getValue());
+      if (type == null) {
+        pushed = false;
+        continue;
+      }
+      sql.append(
+          " AND EXISTS (SELECT 1 FROM json_each(c.metadata) AS m"
+              + " WHERE m.key=? AND m.type=?");
+      args.add(entry.getKey());
+      args.add(type);
+      if (!(entry.getValue() instanceof Boolean)) {
+        sql.append(" AND m.value=?");
+        args.add(entry.getValue());
+      }
+      sql.append(")");
+    }
     sql.append(" ORDER BY bm25(knowledge_chunks_fts), c.id LIMIT ?");
-    args.add(limit);
+    args.add(pushed ? 20 : 50);
     List<Map<String, Object>> out = new ArrayList<>();
     for (var row : store.db.queryForList(sql.toString(), args.toArray())) {
       var chunk = new LinkedHashMap<>(row);
@@ -548,6 +565,16 @@ public class KnowledgeService {
     var actual = decode(s(chunk, "metadata"));
     return metadata.entrySet().stream()
         .allMatch(e -> Objects.equals(actual.get(e.getKey()), e.getValue()));
+  }
+
+  /** SQLite json_each.type 对应的过滤值 JSON 类型；非标量返回 null 走内存回退。 */
+  private static String metadataSqlType(Object value) {
+    if (value instanceof Boolean b) return b ? "true" : "false";
+    if (value instanceof Float || value instanceof Double || value instanceof java.math.BigDecimal)
+      return "real";
+    if (value instanceof Number) return "integer";
+    if (value instanceof String) return "text";
+    return null;
   }
 
   public static List<String> tokens(String text) {

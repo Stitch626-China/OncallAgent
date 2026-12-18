@@ -35,6 +35,7 @@
 |P29|诊断软删除|`aiops/DiagnosisService.java`、`api/ApiController.java`、`store/Store.java`、`apps/frontend/src/views/AiopsView.vue`|
 |P30|FTS5 trigram 词法索引|`knowledge/KnowledgeService.java`、`store/Store.java`、`src/main/resources/db/migration/V5.sql`|
 |P31|过滤后向量名次连续|`knowledge/KnowledgeService.java`|
+|P32|词法 metadata 过滤下推|`knowledge/KnowledgeService.java`|
 
 代码路径以src/main/java/io/agentjava为基准，除显式标出的仓库路径。全部服务端业务逻辑为Java；Node用于Vue工作台、文档及官方CLS MCP宿主。
 

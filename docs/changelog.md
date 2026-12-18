@@ -11,6 +11,13 @@
 
 ## 2026-12-18
 
+### 词法 metadata 过滤下推
+
+- `KnowledgeService.lexical` 将 metadata 过滤下推到 FTS5 SQL（`json_each` 按键、JSON 类型与值精确匹配），过滤后再按 `bm25()` 取前 20，消除 metadata 非空时先取前 50 再内存过滤导致的 50 名之后漏召回。
+- 去掉 metadata 非空时的 50 条预取分支；字符串、整数/浮点与布尔值均下推，Java 侧 `matchesMetadata` 保留兜底，非标量过滤值仍回退旧预取路径；短查询内存 BM25L 回退、`documentIds`、RRF/rerank/响应字段不变。
+- 影响：仅带 metadata 过滤的词法检索候选与 `bm25Rank`/`rrfScore` 修正；接口契约、数据库与前端不变。
+- 验证入口：`mvn -q test`（`KnowledgeLexicalTest#metadataFilterFindsMatchesBeyondLegacyLimit`）、`bash scripts/check.sh`。
+
 ### 向量过滤后名次连续
 
 - `KnowledgeService.retrieveWithSkipped` 向量融合改为过滤后按保留候选重新编号 `vectorRank` 1..N，并按新名次计算向量 RRF 权重 `1/(60+vectorRank)`；不再沿用 Milvus 原始下标，消除 metadata/documentIds/不存在分片过滤后的名次空洞。

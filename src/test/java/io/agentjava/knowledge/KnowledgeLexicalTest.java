@@ -244,6 +244,44 @@ class KnowledgeLexicalTest {
   }
 
   @Test
+  void metadataFilterFindsMatchesBeyondLegacyLimit() {
+    document(ALICE, AKB, "doc-target", obj("group", "target", "severity", 3, "active", true));
+    chunk(
+        "chunk-target",
+        ALICE,
+        AKB,
+        "doc-target",
+        "磁盘空间不足定位",
+        obj("group", "target", "severity", 3, "active", true));
+    document(ALICE, AKB, "doc-noisy", obj("group", "other", "severity", 1, "active", false));
+    String noisy = "磁盘空间不足 ".repeat(30);
+    for (int i = 0; i < 60; i++)
+      chunk(
+          "chunk-noisy-" + i,
+          ALICE,
+          AKB,
+          "doc-noisy",
+          noisy,
+          obj("group", "other", "severity", 1, "active", false));
+
+    var filtered =
+        refs(
+            ALICE,
+            obj(
+                "query",
+                "磁盘空间不足",
+                "topK",
+                5,
+                "filters",
+                obj(
+                    "metadata",
+                    obj("group", "target", "severity", 3, "active", true))));
+    assertEquals(List.of("chunk-target"), ids(filtered));
+    assertEquals(1, n(filtered.get(0).get("bm25Rank")));
+    assertEquals(1.0 / 61, ((Number) filtered.get(0).get("rrfScore")).doubleValue(), 1e-9);
+  }
+
+  @Test
   void vectorRankIsContinuousAfterFiltering() {
     document(ALICE, AKB, "doc-keep", obj("group", "target"));
     chunk("chunk-keep-1", ALICE, AKB, "doc-keep", "向量命中一", obj("group", "target"));

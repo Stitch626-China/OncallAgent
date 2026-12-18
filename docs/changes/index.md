@@ -34,3 +34,4 @@
 - [FTS5 trigram 词法索引](/changes/archive/2026-12-17-p30-add-fts5-trigram-lexical-index/)
 - [检索走词法索引](/changes/archive/2026-12-18-clarify-lexical-fallback-scope/)
 - [过滤后向量名次连续](/changes/archive/2026-12-18-p31-continuous-vector-rank/)
+- [词法 metadata 过滤下推](/changes/archive/2026-12-18-p32-lexical-metadata-pushdown/)
