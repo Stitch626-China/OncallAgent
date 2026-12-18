@@ -1,6 +1,6 @@
 # 待改动与优化清单
 
-记录已确认存在、尚未排期的优化项。确认日期：2026-12-11；2026-12-15 复核，异常日志、报告落库去重与设计记录标题已处理。本清单只做记录，不代表已批准实现；结构性改动仍需按仓库根目录的 `AGENTS.md` 走 OpenSpec。
+记录已确认存在、尚未排期的优化项。确认日期：2026-12-11；2026-12-15 复核，异常日志、报告落库去重与设计记录标题已处理；2026-12-18 复核检索过滤后名次语义。本清单只做记录，不代表已批准实现；结构性改动仍需按仓库根目录的 `AGENTS.md` 走 OpenSpec。
 
 ## 优先级
 
@@ -9,6 +9,7 @@
 | 中 | 单知识库参数收敛 | 契约与工具 schema 仍暴露 `knowledgeBaseIds`，服务端只接受 `kb_<owner>` |
 | 中 | 前端传输层统一 | `authClient.ts` 与 `apiClient.ts` 两套请求、错误与 envelope 解析逻辑 |
 | 低 | BackendTest 拆分 | 单文件 1559 行；迁移扫描已于 2026-12-17 落地 |
+| 低 | 检索过滤后名次语义 | 原 P3 的 `bm25Rank` 空洞复核不成立；实际是 `vectorRank` 空洞与词法前 50 截断后重排 |
 | 高 | 文档生成链路回归防护 | 已修复并加断言，CI 已接入 |
 | 中 | OpenSpec 中文使用说明 | 已新增 `docs/openspec-workflow.md`，后续需随流程变化同步 |
 
@@ -76,3 +77,23 @@
 
 - 新增 `docs/openspec-workflow.md`，解释 capability / change / delta / archive 等英文标识，并给出中文标注的日常命令。
 - 仍待办：流程变化时同步维护。
+
+## 6. 检索过滤后的名次语义（原 P3）
+
+**确认存在（2026-12-18 复核）**
+
+- 原记录“metadata 过滤后 `bm25Rank` 沿用过滤前名次、出现空洞”复核后不成立：`KnowledgeService.lexical` 先按 metadata 过滤，`retrieveWithSkipped` 再按过滤后列表下标赋值 `bm25Rank`，名次连续为 1..N；`KnowledgeLexicalTest#filtersTopKAndRrfContractStayStable` 断言过滤后首条 `bm25Rank=1`、`rrfScore=1/61`。
+- 真实存在的两处问题：
+  - 词法路径带 metadata 过滤时 `limit = 50`，先取 FTS 前 50 名再过滤；过滤选择性高时会漏掉索引排名 50 之后的命中，且过滤后名次被重排为 1..N，RRF 权重按重排名次计算，不再代表索引中的真实名次。
+  - 向量路径的 metadata / documentIds 过滤发生在融合阶段（`KnowledgeService` 向量循环），被跳过的命中不回填名次，`vectorRank` 与对应 RRF 权重保留过滤前位置，出现空洞（如 2、5）。
+
+**建议**
+
+- 先明确取舍：名次是“过滤后重排”还是“索引真实名次”。
+- 若保留过滤后重排：向量路径在过滤后重新编号 1..N；词法路径避免先截断 50 再过滤导致漏召回。
+- 若保留索引真实名次：词法路径不要重排为 1..N，并记录 50 候选截断风险。
+- 涉及 RRF 权重与既有测试断言，改动需按 OpenSpec 走增量规格。
+
+**验证**
+
+`mvn -q test`（`KnowledgeLexicalTest`），并人工核对带 metadata 过滤时的 `vectorRank` / `bm25Rank` 与 `rrfScore`。
