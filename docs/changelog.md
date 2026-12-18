@@ -11,6 +11,13 @@
 
 ## 2026-12-18
 
+### 前端认证传输层统一
+
+- `authClient` 改用共享 `createApiClient`，统一成功 envelope 解包与 `ApiClientError` 错误类型；移除重复的 `AuthClientError` 与 `parseApiError`。
+- 保留 `storage` 注入与登录/注册写入 token、登出移除 token 的持久化钩子，认证失败时不写入 token；补充认证失败与畸形响应测试。
+- 影响：前端请求与错误处理内部实现；接口契约与界面不变。
+- 验证入口：`npm run frontend:typecheck`、`npm run frontend:test`、`npm run frontend:build`、`bash scripts/check.sh`。
+
 ### 单知识库检索参数收敛
 
 - 已移除 `KnowledgeRetrievalFilters.knowledgeBaseIds` 与 `knowledge_retrieval` 工具 schema 中的 `knowledgeBaseIds`；服务端仅保留当前用户个人知识库 `kb_<owner>` 检索，不再校验该过滤字段。

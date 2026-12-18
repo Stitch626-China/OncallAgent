@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { createAuthClient, parseApiError } from "../src/authClient";
+import { createAuthClient } from "../src/authClient";
+import { ApiClientError } from "../src/api/apiClient";
 import { resolveApiBaseUrl } from "../src/config";
 
 class MemoryStorage implements Storage {
@@ -71,24 +72,74 @@ describe("auth client", () => {
     expect(new Headers(requests[1]?.headers).get("Authorization")).toBe("Bearer token-1");
   });
 
-  it("parses unified API errors", async () => {
-    const response = new Response(
-      JSON.stringify({
-        ok: false,
-        error: {
-          code: "AUTH_INVALID_CREDENTIALS",
-          category: "auth",
-          httpStatus: 401,
-          message: "Invalid email or password."
-        },
-        meta: { requestId: "req_2" }
-      }),
-      { status: 401, headers: { "content-type": "application/json" } }
-    );
-
-    await expect(parseApiError(response)).resolves.toMatchObject({
-      code: "AUTH_INVALID_CREDENTIALS",
-      message: "Invalid email or password."
+  it("reuses shared transport errors on failed login without persisting a token", async () => {
+    const storage = new MemoryStorage();
+    const client = createAuthClient({
+      baseUrl: "https://api.example.test",
+      storage,
+      fetchImpl: async () =>
+        new Response(
+          JSON.stringify({
+            ok: false,
+            error: {
+              code: "AUTH_INVALID_CREDENTIALS",
+              category: "auth",
+              httpStatus: 401,
+              message: "Invalid email or password."
+            },
+            meta: { requestId: "req_2" }
+          }),
+          { status: 401, headers: { "content-type": "application/json" } }
+        )
     });
+
+    const failure = await client
+      .login({ email: "timi@example.com", password: "wrong" })
+      .then(() => null, (error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(ApiClientError);
+    expect(failure).toMatchObject({
+      status: 401,
+      error: { code: "AUTH_INVALID_CREDENTIALS", message: "Invalid email or password." }
+    });
+    expect(storage.getItem("super-ai.auth-token")).toBeNull();
+  });
+
+  it("normalizes malformed auth error bodies into shared safe errors", async () => {
+    const storage = new MemoryStorage();
+    const client = createAuthClient({
+      baseUrl: "https://api.example.test",
+      storage,
+      fetchImpl: async () => new Response("upstream exploded", { status: 502 })
+    });
+
+    await expect(client.currentUser()).rejects.toMatchObject({
+      name: "ApiClientError",
+      status: 502,
+      error: {
+        code: "SYSTEM_UNAVAILABLE",
+        category: "system",
+        httpStatus: 502,
+        message: "服务暂时不可用，请稍后重试。"
+      }
+    });
+  });
+
+  it("removes the persisted token after logout succeeds", async () => {
+    const storage = new MemoryStorage();
+    storage.setItem("super-ai.auth-token", "token-1");
+    const client = createAuthClient({
+      baseUrl: "https://api.example.test",
+      storage,
+      fetchImpl: async () =>
+        new Response(JSON.stringify({ ok: true, data: {}, meta: { requestId: "req_3" } }), {
+          status: 200,
+          headers: { "content-type": "application/json" }
+        })
+    });
+
+    await client.logout();
+
+    expect(storage.getItem("super-ai.auth-token")).toBeNull();
   });
 });

@@ -3,12 +3,7 @@ import { defineStore } from "pinia";
 
 import type { AuthTokenResponse, AuthUser, LoginRequest, RegisterRequest } from "@agent-java/api-contracts";
 
-import {
-  AUTH_TOKEN_STORAGE_KEY,
-  AuthClientError,
-  createAuthClient,
-  type AuthClient
-} from "../authClient";
+import { AUTH_TOKEN_STORAGE_KEY, createAuthClient } from "../authClient";
 import { useChatStore } from "./chat";
 import { useAiopsStore } from "./aiops";
 import { useFeedbackStore } from "./feedback";
