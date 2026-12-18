@@ -244,6 +244,64 @@ class KnowledgeLexicalTest {
   }
 
   @Test
+  void vectorRankIsContinuousAfterFiltering() {
+    document(ALICE, AKB, "doc-keep", obj("group", "target"));
+    chunk("chunk-keep-1", ALICE, AKB, "doc-keep", "向量命中一", obj("group", "target"));
+    chunk("chunk-keep-2", ALICE, AKB, "doc-keep", "向量命中二", obj("group", "target"));
+    document(ALICE, AKB, "doc-meta", obj("group", "other"));
+    chunk("chunk-meta", ALICE, AKB, "doc-meta", "向量命中其他", obj("group", "other"));
+    document(ALICE, AKB, "doc-other", obj("group", "target"));
+    chunk("chunk-other-doc", ALICE, AKB, "doc-other", "向量命中别文档", obj("group", "target"));
+    when(vector.search(eq(ALICE), eq(AKB), anyList()))
+        .thenReturn(
+            List.of(
+                obj("id", "chunk-meta", "score", 0.9),
+                obj("id", "chunk-keep-1", "score", 0.8),
+                obj("id", "chunk-missing", "score", 0.7),
+                obj("id", "chunk-keep-2", "score", 0.6)));
+
+    var byMeta =
+        refs(
+            ALICE,
+            obj(
+                "query",
+                "unmatchedterm",
+                "topK",
+                5,
+                "filters",
+                obj("metadata", obj("group", "target"))));
+    assertEquals(List.of("chunk-keep-1", "chunk-keep-2"), ids(byMeta));
+    assertEquals(1, n(byMeta.get(0).get("vectorRank")));
+    assertEquals(2, n(byMeta.get(1).get("vectorRank")));
+    assertEquals(1.0 / 61, ((Number) byMeta.get(0).get("rrfScore")).doubleValue(), 1e-9);
+    assertEquals(1.0 / 62, ((Number) byMeta.get(1).get("rrfScore")).doubleValue(), 1e-9);
+    assertNull(byMeta.get(0).get("bm25Rank"));
+    assertNull(byMeta.get(1).get("bm25Rank"));
+
+    when(vector.search(eq(ALICE), eq(AKB), anyList(), anyList()))
+        .thenReturn(
+            List.of(
+                obj("id", "chunk-other-doc", "score", 0.9),
+                obj("id", "chunk-keep-1", "score", 0.8),
+                obj("id", "chunk-keep-2", "score", 0.7)));
+    var byDoc =
+        refs(
+            ALICE,
+            obj(
+                "query",
+                "unmatchedterm",
+                "topK",
+                5,
+                "filters",
+                obj("documentIds", List.of("doc-keep"))));
+    assertEquals(List.of("chunk-keep-1", "chunk-keep-2"), ids(byDoc));
+    assertEquals(1, n(byDoc.get(0).get("vectorRank")));
+    assertEquals(2, n(byDoc.get(1).get("vectorRank")));
+    assertEquals(1.0 / 61, ((Number) byDoc.get(0).get("rrfScore")).doubleValue(), 1e-9);
+    assertEquals(1.0 / 62, ((Number) byDoc.get(1).get("rrfScore")).doubleValue(), 1e-9);
+  }
+
+  @Test
   void equalScoresRankByIdDeterministically() {
     document(ALICE, AKB, "doc-tie", obj());
     chunk("chunk-tie-b", ALICE, AKB, "doc-tie", "磁盘空间不足导致告警", obj());

@@ -1,13 +1,12 @@
 # 待改动与优化清单
 
-记录已确认存在、尚未排期的优化项。确认日期：2026-12-11；2026-12-15 复核，异常日志、报告落库去重与设计记录标题已处理；2026-12-18 复核原 P3 并拆分为 `vectorRank` 空洞与词法截断漏召回两项，单知识库参数收敛与前端传输层统一已处理。本清单只做记录，不代表已批准实现；结构性改动仍需按仓库根目录的 `AGENTS.md` 走 OpenSpec。
+记录已确认存在、尚未排期的优化项。确认日期：2026-12-11；2026-12-15 复核，异常日志、报告落库去重与设计记录标题已处理；2026-12-18 复核原 P3 并拆分为 `vectorRank` 空洞与词法截断漏召回两项，单知识库参数收敛、前端传输层统一与向量路径 `vectorRank` 空洞已处理。本清单只做记录，不代表已批准实现；结构性改动仍需按仓库根目录的 `AGENTS.md` 走 OpenSpec。
 
 ## 优先级
 
 | 优先级 | 项目 | 核对结论 |
 |---|---|---|
 | 低 | BackendTest 拆分 | 单文件 1559 行；迁移扫描已于 2026-12-17 落地 |
-| 低 | 向量路径 vectorRank 空洞 | metadata/documentIds 过滤跳过命中后，`vectorRank` 与 RRF 权重保留过滤前下标 |
 | 低 | 词法路径 metadata 过滤漏召回 | 先取 FTS 前 50 再过滤，50 名之后满足条件的命中被截断，名次重排为 1..N |
 | 高 | 文档生成链路回归防护 | 已修复并加断言，CI 已接入 |
 | 中 | OpenSpec 中文使用说明 | 已新增 `docs/openspec-workflow.md`，后续需随流程变化同步 |
@@ -53,23 +52,7 @@
 - 新增 `docs/openspec-workflow.md`，解释 capability / change / delta / archive 等英文标识，并给出中文标注的日常命令。
 - 仍待办：流程变化时同步维护。
 
-## 4. 向量路径 metadata 过滤后 vectorRank 空洞（原 P3）
-
-**确认存在（2026-12-18 复核）**
-
-- `retrieveWithSkipped` 向量循环（`KnowledgeService` 386-404 行）按向量结果下标 `i` 赋值 `vectorRank = i + 1` 与 RRF 权重 `1/(60+i+1)`；命中因 metadata 过滤、documentIds 不匹配或分片不存在被 `continue` 跳过时，后续命中保留原始下标，`vectorRank` 出现空洞（如 2、5）。
-- 原记录“`bm25Rank` 沿用过滤前名次、出现空洞”复核后不成立：`KnowledgeService.lexical` 先按 metadata 过滤，`retrieveWithSkipped` 再按过滤后列表下标赋值 `bm25Rank`，名次连续为 1..N；`KnowledgeLexicalTest#filtersTopKAndRrfContractStayStable` 断言过滤后首条 `bm25Rank=1`、`rrfScore=1/61`。
-
-**建议**
-
-- 向量路径在过滤后按保留候选重新编号 1..N，RRF 权重同步按新名次计算；或明确保留索引真实名次并在规格中写明。
-- 涉及 RRF 权重与既有测试断言，改动需按 OpenSpec 走增量规格。
-
-**验证**
-
-`mvn -q test`（`KnowledgeLexicalTest`），人工核对带 metadata 过滤时的 `vectorRank` 与 `rrfScore`。
-
-## 5. 词法路径 metadata 过滤前 50 截断漏召回（原 P3）
+## 4. 词法路径 metadata 过滤前 50 截断漏召回（原 P3）
 
 **确认存在（2026-12-18 复核）**
 

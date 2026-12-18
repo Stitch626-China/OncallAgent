@@ -5,7 +5,7 @@
 ## Requirements
 ### Requirement: P12 混合检索
 
-系统 SHALL 校验query/topK和受限filters；并行执行向量召回与 FTS5 trigram 词法召回（`MATCH` 在 SQLite 内完成 owner/kb/document 过滤，候选上限 20，短语不足 3 字符时回退内存 BM25L），RRF k=60确定性融合最多20候选，真实rerank返回最多5条及全部阶段排名分数。
+系统 SHALL 校验query/topK和受限filters；并行执行向量召回与 FTS5 trigram 词法召回（`MATCH` 在 SQLite 内完成 owner/kb/document 过滤，候选上限 20，短语不足 3 字符时回退内存 BM25L）；过滤后的向量与词法候选 SHALL 按各自保留顺序从 1 连续编号名次并据此计算 RRF 权重；RRF k=60确定性融合最多20候选，真实rerank返回最多5条及全部阶段排名分数。
 
 #### Scenario: 用户使用已实现功能
 
@@ -16,6 +16,11 @@
 
 - **WHEN** 用户查询命中分片正文中的连续子串
 - **THEN** 该分片由词法索引返回并携带 `bm25Rank`、`bm25Score` 参与 RRF 融合，检索过程不加载当前用户全部分片正文
+
+#### Scenario: 向量过滤后名次连续
+
+- **WHEN** 向量召回命中中夹杂 metadata 不匹配、documentIds 不匹配或不存在的分片
+- **THEN** 保留的向量命中 `vectorRank` 从 1 连续编号，`rrfScore` 按重新编号后的 `1/(60+vectorRank)` 计算，不出现空洞
 
 ### Requirement: P12 验证与失败边界
 

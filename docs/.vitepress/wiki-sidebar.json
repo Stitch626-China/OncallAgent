@@ -129,6 +129,10 @@
       {
         "text": "检索走词法索引",
         "link": "/changes/archive/2026-12-18-clarify-lexical-fallback-scope/"
+      },
+      {
+        "text": "过滤后向量名次连续",
+        "link": "/changes/archive/2026-12-18-p31-continuous-vector-rank/"
       }
     ]
   }

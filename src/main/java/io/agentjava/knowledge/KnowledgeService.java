@@ -378,24 +378,25 @@ public class KnowledgeService {
         chunkById.putIfAbsent(s(row, "id"), new LinkedHashMap<>(row));
     }
     Map<String, Map<String, Object>> fused = new LinkedHashMap<>();
-    for (int i = 0; i < vector.size(); i++) {
-      var h = vector.get(i);
+    int vectorRank = 0;
+    for (var h : vector) {
       String chunkId = s(h, "id");
       var chunk = chunkById.get(chunkId);
       if (chunk == null
           || !docIds.isEmpty() && !docIds.contains(s(chunk, "document_id"))
           || !matchesMetadata(chunk, metadata)) continue;
+      vectorRank++;
       fused.put(
           chunkId,
           obj(
               "chunkId",
               chunkId,
               "vectorRank",
-              i + 1,
+              vectorRank,
               "vectorScore",
               h.get("score"),
               "rrfScore",
-              1.0 / (60 + i + 1)));
+              1.0 / (60 + vectorRank)));
     }
     for (int i = 0; i < Math.min(20, bm.size()); i++) {
       var h = bm.get(i);

@@ -11,6 +11,13 @@
 
 ## 2026-12-18
 
+### 向量过滤后名次连续
+
+- `KnowledgeService.retrieveWithSkipped` 向量融合改为过滤后按保留候选重新编号 `vectorRank` 1..N，并按新名次计算向量 RRF 权重 `1/(60+vectorRank)`；不再沿用 Milvus 原始下标，消除 metadata/documentIds/不存在分片过滤后的名次空洞。
+- 同步 P31 能力规格与 P12 混合检索规格；`vectorScore`、候选上限、rerank、topK 与响应字段不变。
+- 影响：仅过滤场景下 `vectorRank` 与 `rrfScore` 数值修正；接口契约、数据库与前端不变。
+- 验证入口：`mvn -q test`（`KnowledgeLexicalTest#vectorRankIsContinuousAfterFiltering`）、`bash scripts/check.sh`。
+
 ### 前端认证传输层统一
 
 - `authClient` 改用共享 `createApiClient`，统一成功 envelope 解包与 `ApiClientError` 错误类型；移除重复的 `AuthClientError` 与 `parseApiError`。
