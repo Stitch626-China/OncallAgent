@@ -6,7 +6,6 @@ export const KNOWLEDGE_RETRIEVAL_TOP_K_LIMITS = {
 } as const;
 
 export interface KnowledgeRetrievalFilters {
-  readonly knowledgeBaseIds?: readonly string[];
   readonly documentIds?: readonly string[];
   readonly metadata?: Record<string, string | number | boolean>;
 }

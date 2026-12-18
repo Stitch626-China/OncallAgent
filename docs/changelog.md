@@ -11,6 +11,13 @@
 
 ## 2026-12-18
 
+### 单知识库检索参数收敛
+
+- 已移除 `KnowledgeRetrievalFilters.knowledgeBaseIds` 与 `knowledge_retrieval` 工具 schema 中的 `knowledgeBaseIds`；服务端仅保留当前用户个人知识库 `kb_<owner>` 检索，不再校验该过滤字段。
+- 同步共享契约、OpenAPI 与测试：`KnowledgeRetrievalFilters` 只保留 `documentIds` 与 `metadata`。
+- 影响：共享契约与工具 schema 接口变化；前端未使用该字段，无界面变化；旧请求携带该字段会被忽略，检索仍限定在本人知识库。
+- 验证入口：`npm run contracts:typecheck`、`npm run contracts:test`、`npm run openapi:export`、`mvn -q test`、`bash scripts/check.sh`。
+
 ### 词法召回同分排序确定性
 
 - 词法 `MATCH` 查询在 `bm25()` 之后追加 `c.id` 次级排序，避免同分分片在不同次检索间 `bm25Rank` 抖动，保证 RRF 权重可复现。

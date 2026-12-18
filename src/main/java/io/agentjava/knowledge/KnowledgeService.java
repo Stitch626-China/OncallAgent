@@ -343,11 +343,6 @@ public class KnowledgeService {
       throw new ApiException("VALIDATION_INVALID_ARGUMENT");
     String kb = "kb_" + owner;
     var filters = map(input.get("filters"));
-    var kbIds =
-        filters.get("knowledgeBaseIds") instanceof List<?> ids
-            ? ids.stream().map(Object::toString).toList()
-            : List.<String>of();
-    for (String id : kbIds) scope(owner, id);
     var docIds =
         filters.get("documentIds") instanceof List<?> ids
             ? ids.stream().map(Object::toString).toList()

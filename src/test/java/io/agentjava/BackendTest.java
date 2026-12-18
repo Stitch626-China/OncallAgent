@@ -932,12 +932,6 @@ class BackendTest {
         ApiException.class,
         () ->
             knowledge.retrieve(
-                alice,
-                obj("query", "Java", "filters", obj("knowledgeBaseIds", List.of("kb_" + bob)))));
-    assertThrows(
-        ApiException.class,
-        () ->
-            knowledge.retrieve(
                 alice, obj("query", "Java", "filters", obj("documentIds", List.of("foreign")))));
     store.put("prompt", alice, "", obj("id", "same", "content", "Alice"));
     assertThrows(

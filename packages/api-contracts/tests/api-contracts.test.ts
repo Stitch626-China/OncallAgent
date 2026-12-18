@@ -427,7 +427,6 @@ describe("knowledge retrieval contracts", () => {
       query: "how do I restart the API?",
       topK: 3,
       filters: {
-        knowledgeBaseIds: ["kb_1"],
         documentIds: ["doc_1"],
         metadata: { environment: "prod" }
       }
@@ -660,6 +659,10 @@ describe("OpenAPI contract", () => {
     expect(OPENAPI_CONTRACT.components.schemas.KnowledgeDocumentDeleteApiResponse).toBeDefined();
     expect(OPENAPI_CONTRACT.components.schemas.DocumentIndexTask).toBeDefined();
     expect(OPENAPI_CONTRACT.components.schemas.DocumentIndexTaskApiResponse).toBeDefined();
+    expect(OPENAPI_CONTRACT.components.schemas.KnowledgeRetrievalFilters).toBeDefined();
+    expect(OPENAPI_CONTRACT.components.schemas.KnowledgeRetrievalFilters.properties).not.toHaveProperty(
+      "knowledgeBaseIds"
+    );
     expect(OPENAPI_CONTRACT.components.schemas.KnowledgeRetrievalToolInput).toBeDefined();
     expect(OPENAPI_CONTRACT.components.schemas.KnowledgeRetrievalToolOutput).toBeDefined();
     expect(OPENAPI_CONTRACT.components.schemas.ChatMessage).toBeDefined();

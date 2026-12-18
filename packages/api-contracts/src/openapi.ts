@@ -1722,10 +1722,6 @@ export const OPENAPI_CONTRACT = {
       KnowledgeRetrievalFilters: {
         type: "object",
         properties: {
-          knowledgeBaseIds: {
-            type: "array",
-            items: { type: "string" }
-          },
           documentIds: {
             type: "array",
             items: { type: "string" }

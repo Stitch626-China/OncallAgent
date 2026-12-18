@@ -297,8 +297,6 @@ public class ChatService {
                               "object",
                               "properties",
                               obj(
-                                  "knowledgeBaseIds",
-                                      obj("type", "array", "items", obj("type", "string")),
                                   "documentIds",
                                       obj("type", "array", "items", obj("type", "string")),
                                   "metadata", obj("type", "object")))),
