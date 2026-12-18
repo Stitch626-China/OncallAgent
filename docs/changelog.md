@@ -9,6 +9,14 @@
 - 删除或弃用的能力标注“已移除”并说明替代路径，不保留无用的旧说明。
 - 涉及接口契约或数据库结构变化时，同步更新 README、共享契约与迁移文件。
 
+## 2026-12-18
+
+### 词法召回同分排序确定性
+
+- 词法 `MATCH` 查询在 `bm25()` 之后追加 `c.id` 次级排序，避免同分分片在不同次检索间 `bm25Rank` 抖动，保证 RRF 权重可复现。
+- 影响：仅词法候选顺序；接口、响应字段与索引结构不变。
+- 验证入口：`mvn -q test`（`KnowledgeLexicalTest#equalScoresRankByIdDeterministically`）。
+
 ## 2026-12-17
 
 ### FTS5 trigram 词法索引

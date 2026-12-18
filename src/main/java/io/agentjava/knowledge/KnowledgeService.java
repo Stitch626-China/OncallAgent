@@ -522,7 +522,7 @@ public class KnowledgeService {
           .append(")");
       args.addAll(docIds);
     }
-    sql.append(" ORDER BY bm25(knowledge_chunks_fts) LIMIT ?");
+    sql.append(" ORDER BY bm25(knowledge_chunks_fts), c.id LIMIT ?");
     args.add(limit);
     List<Map<String, Object>> out = new ArrayList<>();
     for (var row : store.db.queryForList(sql.toString(), args.toArray())) {

@@ -243,6 +243,17 @@ class KnowledgeLexicalTest {
     assertEquals(List.of("chunk-target"), ids(byGroup));
   }
 
+  @Test
+  void equalScoresRankByIdDeterministically() {
+    document(ALICE, AKB, "doc-tie", obj());
+    chunk("chunk-tie-b", ALICE, AKB, "doc-tie", "磁盘空间不足导致告警", obj());
+    chunk("chunk-tie-a", ALICE, AKB, "doc-tie", "磁盘空间不足导致告警", obj());
+    var refs = refs(ALICE, obj("query", "磁盘空间不足"));
+    assertEquals(List.of("chunk-tie-a", "chunk-tie-b"), ids(refs));
+    assertEquals(1, n(refs.get(0).get("bm25Rank")));
+    assertEquals(2, n(refs.get(1).get("bm25Rank")));
+  }
+
   private void insertUser(String id) {
     store.db.update(
         "INSERT INTO users(id,email,display_name,password_hash,created_at) VALUES(?,?,?,?,?)",
