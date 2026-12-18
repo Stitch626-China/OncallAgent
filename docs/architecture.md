@@ -33,7 +33,7 @@ flowchart LR
 
 版本化SQL迁移位于src/main/resources/db/migration，启动时扫描按版本号升序执行。用户、认证会话、资源、后台任务、事件、知识与词法索引分别存储，资源键带kind/id并强制owner。所有HTTP身份来自Bearer认证。
 
-向量实体带ownerUserId、tenantId、knowledgeBaseId和documentId。检索与删除同时过滤owner/tenant；Embedding输入为原始字符串且每批<=10条、维度1024。词法索引使用 SQLite FTS5 外部内容表 `knowledge_chunks_fts`（`V5.sql`，trigram 分词，`AFTER INSERT`/`AFTER DELETE` 触发器同步分片写入与删除），词法召回走单条 `MATCH` 查询并在数据库内过滤 `owner/kb/document_id`，不再全量加载分片正文。查询按汉字与字母数字片段切分，长度不小于 3 的短语以隐式 AND 做子串匹配；不足 3 字符的短查询回退内存 BM25L，保持原有召回。向量与词法两路并行召回后，RRF k=60合并前20个候选，真实Qwen rerank返回最多5条，保留排名和分数。
+向量实体带ownerUserId、tenantId、knowledgeBaseId和documentId。检索与删除同时过滤owner/tenant；Embedding输入为原始字符串且每批<=10条、维度1024。词法索引使用 SQLite FTS5 外部内容表 `knowledge_chunks_fts`（`V5.sql`，trigram 分词，`AFTER INSERT`/`AFTER DELETE` 触发器同步分片写入与删除），词法召回走单条 `MATCH` 查询并在数据库内过滤 `owner/kb/document_id`，索引路径不再全量加载分片正文。查询按汉字与字母数字片段切分，长度不小于 3 的短语以隐式 AND 做子串匹配；不足 3 字符的短查询回退内存 BM25L，回退路径会读取当前用户当前知识库的全部分片，以保持原有召回。向量与词法两路并行召回后，RRF k=60合并前20个候选，真实Qwen rerank返回最多5条，保留排名和分数。
 
 PDFBox提取PDF正文，DocumentSplitter提供固定长度、段落和Markdown标题切分。HTTP envelope、错误码与SSE事件由共享TypeScript契约描述；OpenAPI作为Java资源提供。
 

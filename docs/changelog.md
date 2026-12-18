@@ -17,6 +17,13 @@
 - 影响：仅词法候选顺序；接口、响应字段与索引结构不变。
 - 验证入口：`mvn -q test`（`KnowledgeLexicalTest#equalScoresRankByIdDeterministically`）。
 
+### P30 规格收敛短查询回退范围
+
+- 主规格 `P30 检索走词法索引` 的"不全量加载"由无条件承诺收敛为条件承诺：仅对包含至少一个 ≥3 字符短语的查询生效；无有效短语的查询显式走内存 BM25L 回退，允许读取当前用户当前知识库全部分片。
+- 场景由"任意一次检索"改为"索引路径不全量加载"，并新增"短查询回退例外"场景；`docs/architecture.md` 同步说明两条读取路径。
+- 影响：仅 OpenSpec 规格、设计记录与架构文档措辞；代码、数据库、接口契约与前端不变。
+- 验证入口：`openspec validate --all`、`npm run wiki:sync`、`npm run docs:build`。
+
 ## 2026-12-17
 
 ### FTS5 trigram 词法索引
