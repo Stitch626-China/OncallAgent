@@ -1,30 +1,15 @@
 # 待改动与优化清单
 
-记录已确认存在、尚未排期的优化项。确认日期：2026-12-11；2026-12-15 复核，异常日志、报告落库去重与设计记录标题已处理；2026-12-18 复核原 P3 并拆分为 `vectorRank` 空洞与词法截断漏召回两项，单知识库参数收敛、前端传输层统一、向量路径 `vectorRank` 空洞与词法 metadata 过滤漏召回已处理。本清单只做记录，不代表已批准实现；结构性改动仍需按仓库根目录的 `AGENTS.md` 走 OpenSpec。
+记录已确认存在、尚未排期的优化项。确认日期：2026-12-11；2026-12-15 复核，异常日志、报告落库去重与设计记录标题已处理；2026-12-18 复核原 P3 并拆分为 `vectorRank` 空洞与词法截断漏召回两项，单知识库参数收敛、前端传输层统一、向量路径 `vectorRank` 空洞、词法 metadata 过滤漏召回与 BackendTest 拆分已处理。本清单只做记录，不代表已批准实现；结构性改动仍需按仓库根目录的 `AGENTS.md` 走 OpenSpec。
 
 ## 优先级
 
 | 优先级 | 项目 | 核对结论 |
 |---|---|---|
-| 低 | BackendTest 拆分 | 单文件 1559 行；迁移扫描已于 2026-12-17 落地 |
 | 高 | 文档生成链路回归防护 | 已修复并加断言，CI 已接入 |
 | 中 | OpenSpec 中文使用说明 | 已新增 `docs/openspec-workflow.md`，后续需随流程变化同步 |
 
-## 1. BackendTest 拆分
-
-**确认存在**
-
-- `BackendTest.java` 共 1559 行，覆盖 auth、knowledge、aiops、jobs 与 api。
-
-**建议**
-
-- 按 auth / knowledge / aiops / jobs / api 拆成多个测试类，共享基类保留 `@TempDir` 与 setup。
-
-**处置（2026-12-17）**
-
-- 迁移加载已改为扫描 `classpath*:db/migration/V*.sql` 并按版本号升序执行，删除硬编码 `i <= 4`；语句切分支持触发器 `BEGIN ... END`，新增迁移无需改代码。
-
-## 2. 文档生成链路（已处置，保留回归项）
+## 1. 文档生成链路（已处置，保留回归项）
 
 **确认存在**
 
@@ -46,7 +31,7 @@
 
 `npm run wiki:sync`、`npm run docs:build`、`grep id="why" docs/.vitepress/dist/changes/*/*/index.html`、`bash scripts/check.sh`。
 
-## 3. OpenSpec 中文使用说明（已新增）
+## 2. OpenSpec 中文使用说明（已新增）
 
 - 新增 `docs/openspec-workflow.md`，解释 capability / change / delta / archive 等英文标识，并给出中文标注的日常命令。
 - 仍待办：流程变化时同步维护。

@@ -11,6 +11,13 @@
 
 ## 2026-12-18
 
+### 后端集成测试拆分
+
+- 将 `BackendTest` 拆分为共享基类 `BackendTestSupport`（保留 `@TempDir`、配置/SQLite/服务/MockMvc 装配与 `await`）与六个模块测试类：`BackendAuthTest`、`BackendKnowledgeTest`、`BackendChatTest`、`BackendAiopsTest`、`BackendJobsTest`、`BackendApiTest`。
+- 保持原有 64 个后端集成测试用例与行为不变；`BackendTest.java` 已移除。
+- 影响：仅测试代码结构；生产代码、接口、配置与数据不变。
+- 验证入口：`mvn -q test`、`bash scripts/check.sh`。
+
 ### 词法 metadata 过滤下推
 
 - `KnowledgeService.lexical` 将 metadata 过滤下推到 FTS5 SQL（`json_each` 按键、JSON 类型与值精确匹配），过滤后再按 `bm25()` 取前 20，消除 metadata 非空时先取前 50 再内存过滤导致的 50 名之后漏召回。
