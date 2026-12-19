@@ -9,6 +9,15 @@
 - 删除或弃用的能力标注“已移除”并说明替代路径，不保留无用的旧说明。
 - 涉及接口契约或数据库结构变化时，同步更新 README、共享契约与迁移文件。
 
+## 2026-12-19
+
+### 文档清理与忽略规则完善
+
+- 已移除 `docs/related-projects.md` 与文档首页入口链接；该文件不再随仓库发布。
+- `.gitignore` 补充 `.codex/` 与 `scripts/implementation-plan.json`，避免本地开发工具与计划文件被误提交。
+- 影响：仅文档与忽略规则；接口、配置与代码不变。
+- 验证入口：`npm run docs:build`、`git diff --check`。
+
 ## 2026-12-18
 
 ### 文档生成回归防护与 OpenSpec 说明同步
@@ -232,7 +241,7 @@
 ### 文档整理与参考补充 `4dd8fee` `bd27f0d` `d47bfac`
 
 - 删除 `AGENTS.md`、仓库内 OpenSpec 发布技能副本与 `scripts/implementation-plan.json` 等冗余说明。
-- 新增[同类项目与设计参考](related-projects.md)，补充相似度抽查记录，并在 README 与文档首页挂链。
+- 新增同类项目与设计参考，补充相似度抽查记录，并在 README 与文档首页挂链。
 
 ## 2026-11-23
 

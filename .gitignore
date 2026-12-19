@@ -1,5 +1,6 @@
 .idea/
 .vscode/
+.codex/
 .trae-html-share-packages/
 .DS_Store
 .env
@@ -26,3 +27,4 @@ docs/.vitepress/dist/
 /config/user.project_real.json
 /config/project.json
 /config/user.project.json
+/scripts/implementation-plan.json
