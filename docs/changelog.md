@@ -26,6 +26,13 @@
 - 影响：仅 MCP 依赖、诊断前置工具白名单与配置模板；接口契约、数据库与前端不变。
 - 验证入口：`mvn -q test`、MCP 启动与工具清单检查、`git diff --check`。
 
+### 修复可自动处理的 npm audit 漏洞
+
+- 执行 `npm audit fix`（未使用 `--force`），更新 26 个传递依赖并同步 `package-lock.json`；漏洞总数由 29 降至 20（critical 5→3、high 10→4、moderate 14→13）。
+- 剩余需单独处理：`vitest`/`vite`/`tinypool`（需主版本升级）、`dompurify`（精确锁定需手动升至 3.5.1）、`@fission-ai/openspec` 传递的 `tar`、以及上游暂无修复的 `uuid` 等。
+- 影响：仅锁文件与依赖版本；接口、配置与源码不变。
+- 验证入口：`npm run frontend:typecheck`、`npm run frontend:test`、`npm run frontend:build`、`npm run docs:build`、`mvn -q test`。
+
 ## 2026-12-18
 
 ### 文档生成回归防护与 OpenSpec 说明同步
