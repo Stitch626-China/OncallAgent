@@ -358,7 +358,7 @@ public class DiagnosisService {
       if (bounded.size() == 8) break;
     }
     boolean prerequisite = bounded.stream().anyMatch(step ->
-        Set.of("TextToSearchLogQuery", "ConvertTimeStringToTimestamp", "GetTopicInfoByName")
+        Set.of("TextToSearchLogQuery", "ConvertTimeStringToTimestamp", "DescribeTopics", "DescribeLogsets")
             .contains(s(step, "tool")));
     if (!logAdded && !prerequisite && evidence.stream().noneMatch(e -> s(e, "kind").equals("log")))
       throw new IllegalStateException("计划缺少真实SearchLog查询");

@@ -18,6 +18,14 @@
 - 影响：仅文档与忽略规则；接口、配置与代码不变。
 - 验证入口：`npm run docs:build`、`git diff --check`。
 
+### 升级 cls-mcp-server 至 1.4.0
+
+- 将 `cls-mcp-server` 从 1.0.4 升级到 1.4.0（`engines.node` 改为 `>=20`，消除 Node 24 的 `EBADENGINE` 警告），同步更新 `package-lock.json` 与 `config/project.template.json` 的 `docker.clsMcpServerVersion`。
+- 1.4.0 移除 `GetTopicInfoByName`，新增 `DescribeTopics`、`DescribeLogsets`；`DiagnosisService` 诊断前置工具白名单同步替换为 `DescribeTopics` 与 `DescribeLogsets`。
+- `TextToSearchLogQuery` 新增可选 `SessionId`，新增可选 `MCP_AUTH_TOKEN`（未设置时启动日志会输出未鉴权提示）。
+- 影响：仅 MCP 依赖、诊断前置工具白名单与配置模板；接口契约、数据库与前端不变。
+- 验证入口：`mvn -q test`、MCP 启动与工具清单检查、`git diff --check`。
+
 ## 2026-12-18
 
 ### 文档生成回归防护与 OpenSpec 说明同步

@@ -27,6 +27,6 @@
     "vitepress": "^1.6.4"
   },
   "dependencies": {
-    "cls-mcp-server": "^1.0.4"
+    "cls-mcp-server": "^1.4.0"
   }
 }
