@@ -33,6 +33,25 @@
 - 影响：仅锁文件与依赖版本；接口、配置与源码不变。
 - 验证入口：`npm run frontend:typecheck`、`npm run frontend:test`、`npm run frontend:build`、`npm run docs:build`、`mvn -q test`。
 
+### 手动升级 dompurify 至 3.5.1
+
+- 将前端 `dompurify` 由 3.2.6 升至 3.5.1，修复 Markdown 清洗相关的 XSS 公告；`npm audit` 剩余 19 项（critical 3、high 3、moderate 13）。
+- 影响：仅前端运行时依赖版本；接口、配置与界面不变。
+- 验证入口：`npm --workspace apps/frontend run test -- tests/markdownContent.test.ts`。
+
+### 升级 vitest 至 4.1.12
+
+- 将 `apps/frontend` 与 `packages/api-contracts` 的 `vitest` 由 `^2.1.0` 升至 `^4.1.12`，移除旧嵌套 `vite@5.4.21`、`tinypool` 与旧 `@vitest/mocker`；`npm audit` 剩余 15 项（critical 1、high 3、moderate 11），剩余 critical 为 `vitepress` 内嵌的 `vite@5.4.21`（仅文档构建）。
+- 影响：仅开发/测试依赖与锁文件；接口、配置与生产代码不变。
+- 验证入口：`npm run contracts:typecheck`、`npm run contracts:test`、`npm run frontend:typecheck`、`npm run frontend:test`、`npm run frontend:build`、`npm run docs:build`。
+
+### 前端测试依赖归类调整
+
+- 将 `@vue/test-utils`、`jsdom` 从 `apps/frontend` 的 `dependencies` 移至 `devDependencies`；两者仅在 `tests/` 中使用，不进入生产依赖。
+- `npm audit --omit=dev` 由 7 项降至 3 项（剩余为 `cls-mcp-server` → `tencentcloud-sdk-nodejs-common` → `uuid` 的 moderate）；总审计数仍为 15 项。
+- 影响：仅依赖归类与锁文件；接口、配置与源码不变。
+- 验证入口：`npm run frontend:typecheck`、`npm run frontend:test`、`npm run frontend:build`。
+
 ## 2026-12-18
 
 ### 文档生成回归防护与 OpenSpec 说明同步
