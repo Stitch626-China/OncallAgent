@@ -33,6 +33,10 @@ jobs:
           cache: npm
       - name: 安装依赖
         run: npm ci
+      - name: 准备本地配置模板
+        run: |
+          cp config/project.template.json config/project.json
+          cp config/user.project.template.json config/user.project.json
       - name: 执行完整检查
         run: bash scripts/check.sh
         env:

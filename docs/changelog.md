@@ -17,6 +17,12 @@
 - 影响：仅许可证文件与文档记录；代码、接口与配置不变。
 - 验证入口：`git diff --check`。
 
+### 修复 CI 缺少本地配置模板导致前端构建失败
+
+- `.github/workflows/ci.yml` 在完整检查前从 `config/*.template.json` 复制生成被忽略的 `config/project.json` 与 `config/user.project.json`，避免 `vite build` 读取配置时因文件不存在失败。
+- 影响：仅 CI 工作流；本地配置、仓库内容与接口不变。
+- 验证入口：GitHub Actions `CI` 工作流执行 `bash scripts/check.sh`。
+
 ## 2026-12-19
 
 ### 文档清理与忽略规则完善
